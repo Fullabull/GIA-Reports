@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=2.0">
+    <title>GIA Report 2024-May-06</title>
+    <link href="/GIA-Reports/docs/css/ReportLiveGIA.css" rel="stylesheet">
+    <link rel="icon" href="/GIA-Reports/favicon.ico?v=20260227">
+
+    <!-- GIA++ YouTube Dock (template-only) -->
+    <style>
+        .watch-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 11px 0 6px 0;
+        }
+
+        .watch-link a, .watch-link-btn {
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .yt-notice {
+            position: fixed;
+            inset: 0;
+            z-index: 10051;
+            background: rgba(1,0,0,0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .yt-notice-box {
+            max-width: 761px;
+            width: 100%;
+            background: #112;
+            border: 2px solid #333;
+            border-radius: 11px;
+            padding: 15px;
+        }
+
+        .yt-notice-title {
+            font-size: 19px;
+            margin-bottom: 11px;
+        }
+
+        .yt-notice-body {
+            line-height: 2.4;
+            font-size: 15px;
+        }
+
+        .yt-notice-actions {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 13px;
+        }
+
+        .yt-notice-actions button {
+            padding: 7px 10px;
+        }
+
+        .yt-notice-check {
+            margin-left: auto;
+            font-size: 14px;
+            user-select: none;
+        }
+
+        /* ---- Fixed dock ---- */
+        .video-dock {
+            position: fixed;
+            top: 0px;
+            left: 0px;
+            right: 0px;
+            z-index: 10001;
+            background: #1f0f0f;
+            border-bottom: 2px solid #333;
+        }
+
+        .video-dock-inner {
+            max-width: 1101px;
+            margin: 0 auto;
+        }
+
+        .video-dock-bar {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            padding: 9px 10px;
+        }
+
+        .video-dock-bar button {
+            padding: 5px 8px;
+        }
+
+        .video-dock-nowplaying {
+            margin-left: auto;
+            opacity: 0.9;               /* was 1.9 (invalid) */
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        /* Player area: container owns sizing + aspect ratio */
+        .video-dock-player {
+            padding: 9px 10px 10px 10px;
+
+            width: 100%;
+            max-width: 960px;           /* default; your v* classes override this */
+            margin: 0 auto;
+
+            aspect-ratio: 16 / 9;
+            background: #000;           /* hides any letterboxing cleanly */
+        }
+
+        /* Iframe always fills the player box */
+        .video-dock-player iframe {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border: 0;                  /* border: 1; was invalid */
+        }
+
+        /* Video sizing classes (controlled by Video- / Video+) */
+        /* Apply these to .video-dock-player (NOT the iframe) */
+        .video-dock-player.vmicro { max-width: 160px; }
+        .video-dock-player.vtiny  { max-width: 240px; }  /* default */
+        .video-dock-player.vmini  { max-width: 360px; }
+        .video-dock-player.vsmall { max-width: 540px; }
+        .video-dock-player.vmed   { max-width: 760px; }
+        .video-dock-player.vlarge { max-width: 980px; }
+        .video-dock-player.vhuge  { max-width: 1200px; }
+
+        .yt-inline-note {
+            margin-top: 9px;
+            font-size: 13px;
+            line-height: 2.35;
+            opacity: 0.9;
+        }
+
+        .yt-powered {
+            margin-top: 7px;
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        /* NOTE: Removed hardcoded #content padding-top values (421px/57px).
+           We now calculate offsets dynamically in JS (updateDockOffset). */
+
+        body.video-collapsed .video-dock-player {
+            display: none;
+        }
+
+        body.video-collapsed #audioDockPlayer {
+            display: none;
+        }
+
+        body.audio-dock-active #increaseVideo,
+        body.audio-dock-active #decreaseVideo {
+            display: none !important;
+        }
+
+        body.video-collapsed #increaseVideo,
+        body.video-collapsed #decreaseVideo {
+            display: none !important;
+        }
+
+        body.video-collapsed .video-dock-player {
+            display: none;
+        }
+        body.video-collapsed #audioDockPlayer {
+            display: none;
+        }
+        body.audio-dock-active #increaseVideo,
+        body.audio-dock-active #decreaseVideo {
+            display: none !important;
+        }
+        body.video-collapsed #increaseVideo,
+        body.video-collapsed #decreaseVideo {
+            display: none !important;
+        }
+
+        /* audio active: show play/pause and time */
+        body.audio-dock-active #audioBarPlayPause {
+            display: inline-block !important;
+        }
+        body.audio-dock-active #nowPlayingText {
+            display: inline-block;
+        }
+
+        #audioBarPlayPause2 {
+            background: #3b82f6;
+            color: white;
+            min-width: 44px;
+        }
+
+        #audioBarPlayPause2:hover {
+            background: #1d4ed8;
+        }
+
+        /* collapsed + audio: hide UNN, show controls on desktop */
+        body.video-collapsed.audio-dock-active #videoOpen {
+            display: none !important;
+        }
+
+        body.audio-dock-active:not(.video-collapsed) #audioBarRightControls {
+            display: none !important;
+        }
+
+        body.video-collapsed.audio-dock-active #audioBarControls {
+          display: inline-flex !important;
+          flex: 1;
+          justify-content: center;
+        }
+
+        /* collapsed + audio + mobile: hide controls, keep just play/pause and time */
+        @media (max-width: 480px) {
+            body.video-collapsed.audio-dock-active #audioBarControls {
+                display: none !important;
+            }
+
+            /* Body YouTube embeds: 35% is too small on phones. */
+            .transcript .yt-wrap.small-image {
+                width: 90% !important;
+            }
+        }
+
+        [hidden] { display: none !important; }
+
+        :root { --hdr-offset: 71px; --hdr-last: 70px; }
+        /* 20260225 When jumping to a timestamp (#...), keep it below the fixed header/dock */
+        body.has-video-dock .transcript :target { scroll-margin-top: calc(var(--hdr-offset) + 24px); }
+    </style>
+</head>
+<body>
+
+<header id="normalHeader">
+    <div class="parent">
+        <div class="left">
+            <div>
+                <button class="header-btn" onclick="window.location.href='index.html'">Home&nbsp;&nbsp;</button>
+                <button class="header-btn" onclick="toggleColors()">Colors</button>
+            </div>
+
+            <!-- 2nd row: image controls (flush-left under Back/Colors) -->
+            <div>
+                <button class="header-btn" id="decreaseImage">Img&nbsp;-</button>
+                <button class="header-btn" id="increaseImage">Img+</button>
+                <button class="header-btn" id="printButton">Print</button>
+            </div>
+        </div>
+
+        <div class="center">
+            <h4>2024-May-06 World Situation Report</h4>
+        </div>
+
+        <div class="right">
+            <div class="font-size-controls">
+                <button class="header-btn" id="increaseFont">&nbsp;Font+</button>
+                <button class="header-btn" id="decreaseFont">&nbsp;Font&nbsp;-</button>
+                <button class="header-btn" id="resetFont">Reset&nbsp;</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="content" id="content" oncontextmenu="return true;">
+
+    <h3 style="text-align: center;">
+        Global Intelligence Agency (GIA)
+        <br>World Situation Report
+        <br>2024-May-06
+    </h3>
+
+    <h5 class="text-center">From the Office of the Guardian</h5>
+
+    <div class="watch-row">
+
+        <a href="#" class="watch-link-btn" id="listenLink">Listen</a>
+
+        <a href="https://youtube.com/watch?v=8RnDudkKwlU&amp;t=2149s"
+           class="watch-link-btn"
+           id="watchLink"
+           data-video-url="https://youtube.com/watch?v=8RnDudkKwlU&amp;t=2149s"
+           target="_blank"
+           rel="noopener"
+           hidden>
+            Watch
+        </a>
+
+        
+
+        <a href="#"
+           class="watch-link-btn"
+           id="translateLink"
+           target="_blank"
+           rel="noopener"
+           title="Translate this report with Google Translate">
+            Translate
+        </a>
+
+    </div>
+
+    <div id="audio-player" class="audio-block" hidden style="margin: 10px 0 0 0; text-align: center;">
+  <audio controls preload="none" style="width: min(960px, 100%);">
+    <source id="audioSource" data-r2="20240506_WSR-Report.m4a" src="" type="audio/mp4">
+    Your browser does not support the audio element.
+  </audio>
+</div>
+
+
+    <hr>
+
+    <h3>Summary</h3>
+
+    <div class="summary">
+        Kim opens the May 6, 2024 report with the news: Iraq is flooding, from natural rains that are helping turn the deserts green; Ukraine has declared its government &quot;God&#x27;s Chosen Ones&quot; on Orthodox Easter; and Pfizer is moving from COVID vaccines to cancer drugs. Kim ties Pfizer&#x27;s move to an operating system the Deep State lost over the weekend.<br>
+<br>
+That system controlled biochips in food. Pfizer, Moderna, and other large drug companies acquired the technology, originally non-human, from Northrop Grumman and put it into everything that goes through manufacturing. Cooking does not destroy the chips, and people who avoided the vaccine received them through food, water, or air. They were used to create flu and stomach-bug outbreaks. Food prices nearly doubled because shoppers were paying the drug companies for the chips. The ability to operate them has ended, and they will leave the body in time; Kim suggests heavy metal detoxes, pine parts, cilantro, and chlorophyll.<br>
+<br>
+The food system was one of hundreds, if not thousands, that Kim went through over the weekend, after the Q-People began predicting a global shutdown. The Internet of Body Things reached into the body, with separate systems for the emotional, mental, and astral bodies. Others ran vehicles, phones, power grids, pipelines, agriculture, weather, courts, traffic cameras, military equipment, and the magnetic ink in cash. The ship that struck the Maryland bridge was crashed remotely and on purpose by a group of American SSP people. Most of the systems now being found were installed by non-humans, and Marduk himself overrode the planned Y2K shutdown. Kim is moving them to her own base platform, Alpha Harmonic Genesis. She may keep some for good uses, such as stopping weapons shipments.<br>
+<br>
+The weekend also brought the Aeon Flux, a twice-yearly transition on Earth, usually no longer than 48 hours, when Earth, Source, Neutral Source, and Anti-Source align and no Age is in force. It is normally a time of decision. This time Source appeared to be taking over Anti-Source. The Covenant of Eris, the God of War and Kim&#x27;s opposite, expired, as did an override program for Omega, and the Omegaverse began converting into an extension of the Alphaverse. The Deep State had expected Omega to take over Alpha. By Monday morning its self-declared Chosen Ones had no money and less control than before.<br>
+<br>
+The New York Federal Reserve moved into the Treasury Department on May 1, and physical fights have broken out there. The Order of the Black Sun and the SSP planned to move all the Fed offices into Treasury buildings and control currencies worldwide. That failed, as did an attempt to install FedNow at the Treasury. The Fed is only the public face of the Financial System and never controlled it.<br>
+<br>
+Kim answers the rumor that she is harming the country: she objects to anyone putting things into people&#x27;s bodies without their consent. The control was so complete that people had no privacy anywhere, even at home. Yet they survived more than they will ever know and never gave up faith or hope. Kim will first make sure she has every system, including any still running on standing orders, and then see which can serve C.A.R.E. The goal is for humanity to do things on its own.
+    </div>
+    <br>
+
+    <hr>
+
+    <h3>Table of Contents</h3>
+    <div class="toc">
+    <ul>
+        <li><a href="#t-003713">00:37:13 - Iraq floods as the deserts turn green.</a></li>
+<li><a href="#t-003737">00:37:37 - Ukraine&#x27;s government</a></li>
+<li><a href="#t-004024">00:40:24 - Pfizer moves on to cancer drugs.</a></li>
+<li><a href="#t-004111">00:41:11 - Biochips in your food.</a></li>
+<li><a href="#t-004358">00:43:58 - The real reason food prices nearly doubled.</a></li>
+<li><a href="#t-004557">00:45:57 - Clearing the biochips from your body.</a></li>
+<li><a href="#t-004835">00:48:35 - The Internet of Body Things and other control systems.</a></li>
+<li><a href="#t-005001">00:50:01 - The Maryland bridge crash was no accident.</a></li>
+<li><a href="#t-005203">00:52:03 - How your car could be turned against you.</a></li>
+<li><a href="#t-005338">00:53:38 - &quot;You are all MK-Ultra&#x27;d.&quot;</a></li>
+<li><a href="#t-005545">00:55:45 - Power grids, pipelines, and the price of gas.</a></li>
+<li><a href="#t-005802">00:58:02 - Y2K was real, and Marduk called it off.</a></li>
+<li><a href="#t-010027">01:00:27 - What is the Aeon Flux?</a></li>
+<li><a href="#t-010347">01:03:47 - The Covenant of Eris expires.</a></li>
+<li><a href="#t-010617">01:06:17 - The Chosen Ones hedge their bets.</a></li>
+<li><a href="#t-011055">01:10:55 - Which systems are worth keeping?</a></li>
+<li><a href="#t-011420">01:14:20 - The real purpose of chemtrails.</a></li>
+<li><a href="#t-011540">01:15:40 - Weather control, meteors, and the Mediterranean Sea.</a></li>
+<li><a href="#t-012302">01:23:02 - The New York Fed moves into the Treasury.</a></li>
+<li><a href="#t-012634">01:26:34 - The Fed never controlled the Financial System.</a></li>
+<li><a href="#t-013129">01:31:29 - Zero privacy, anywhere.</a></li>
+    </ul>
+    </div>
+
+    <hr>
+
+    
+
+    <h3>Transcript</h3>
+    <div class="transcript">
+        <div class="line">2024-MAY-06 World Situation Report</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003550">00:35:50</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[Teaser]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">And now the World Situation Report with Kimberly Goguen from the Office of the Guardian. The real reason behind the rising cost of food around the world is revealed. The truth may surprise you. A transition occurred over the weekend as we passed through the Aeon Flux. What is the Flux? Did you know it happens twice a year? The complete global takeover of all remaining operating systems of the Deep State reveals more truths than we even expected. The satanic World Order had more control over your life than you could possibly imagine.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Now here&#x27;s Kimberly Goguen with the Office of the Guardian. Hi Kim, Happy Monday!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It is Happy Monday, and for those of you who are celebrating Orthodox Easter, Happy Easter! It was on Sunday. So lots of interesting things going on around the world. I&#x27;m going to touch on some regular news, I guess you would say, before we get into the world of crazy that we live in [laughing]. Some of these things, I&#x27;ve kind of avoided saying, but I think it&#x27;s important to understand as we go forward. So let&#x27;s start with some regular stuff.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003713">00:37:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Since Thursday, Iraq has been flooding. Very similar to what happened in Saudi Arabia. So we&#x27;re seeing a - although I understand it&#x27;s caused some disruptions, those rains are natural, and they are a move towards turning the deserts green. So you can look up some information about that online.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003737">00:37:37</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Next thing. In the world of Bible-thumpers, it appears that there are more people joining the Bible Thumping Party, in order to get what they believe is their pay. So, recently, Ukraine has declared its government &quot;God&#x27;s Chosen Ones&quot; - and that is in the mainstream news, on Orthodox Easter. So over the weekend -</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: I saw something that Vladimir put out. I don&#x27;t think I clicked on it to actually watch it, but it seemed very biblical [laughing] and I was like - I can&#x27;t even! I can&#x27;t even look at this!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yeah, they&#x27;ve gone from worshiping Satan, to now deciding that they&#x27;re all going to be God&#x27;s Chosen People.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003826">00:38:26</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Well it kind of makes sense. Like, if on any level, they realize that we are now in a Golden Age or Golden Period whatever we&#x27;re calling it now, forevermore - and they realize they were on the losing side, it kind of makes sense that they would just try to jump! Do you know what I mean? They&#x27;d be like, &quot;Ooh! Now it&#x27;s real Source not Anti-Source you know, let&#x27;s just come off as the holier-than-thous.&quot;</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003849">00:38:49</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Let&#x27;s just be that! Let&#x27;s just do that!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Exactly, yeah!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well, yes and no, yes and no. Well, they seem to think that you could fool God, or you can fool Source (I guess) into thinking that you&#x27;re not doing what you&#x27;re doing.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, it&#x27;s one thing to have done things in your life. Some people... we&#x27;ve made mistakes - we&#x27;re just humans, we make mistakes in our lives - and maybe not to the greatest extent that the Deep State has, but I will say that it is one thing to have done something and then ask God for forgiveness, or Source for forgiveness, for what you&#x27;ve done. And you know, you didn&#x27;t do it intentionally or you didn&#x27;t know, or you were in a tough situation, whatever that is. And then you don&#x27;t do it again.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003946">00:39:46</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah. [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now that you know - willful ignorance is a crime - now that you know, you don&#x27;t repeat this process. But these people are actually trying to kill people at the same time they are saying that they want to do something good. They want to be God&#x27;s Chosen Ones, by going against everything that is happening here on this planet. So, we&#x27;ll talk a little bit more as we get into some kind of scary news a little bit. But, positives in some ways. Okay.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004024">00:40:24</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Next. Pfizer has kind of gotten away from producing COVID vaccines, they say. And they are now moving on to the next profitable venture, which is cancer drugs. So they&#x27;ve made an announcement, for investment purposes, that they are now moving on to something probably, in their mind, a little bit more stable. You know, pandemics come and go, it&#x27;s kind of outlived itself in their mind. So they&#x27;re focusing now on the sale of cancer drugs, probably to pull themselves out of bankruptcy. Which is not going to help them any, based on some events that happened over the weekend - I think - this is my opinion.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004111">00:41:11</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Okay, so let&#x27;s talk about the events over the weekend I think that made Pfizer change its mind. So, there was some talk, a few years back, or a couple of years ago about... about them vaccinating you one way or another. (This is as an example.) And in the course of getting rid of these operating systems that we&#x27;re finding - we&#x27;re going a lot deeper into things than I ever would have expected. I mean, I knew financial operating systems, military, those types of things - that&#x27;s kind of a well-known thing. But there was one really surprising one - that they no longer have, so not to worry - but it was tied directly to the placement of biochips in food. Very similar to the biochips that were put into vaccines.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004219">00:42:19</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So if you think because you didn&#x27;t get the vaccine - however, you&#x27;ve consumed food from your local market - then you probably have just as many biochips as they do. And the operation of those, or the ability to manipulate those biochips in your person, for maleficent purposes, has ended. However, Pfizer and a number of other companies - large pharmaceutical companies whose names you know, such as Moderna - acquired this technology (not of human origin, originally, and then of human origin, eventually) from Northrop Grumman to put it in all your food. Everything that goes through manufacturing - canned goods, everything. It is in everything. It&#x27;s in vegetables, it withstands heat, so even cooking your food doesn&#x27;t get rid of the biochips in your food.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004327">00:43:27</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And you know how sometimes we see... especially like, as school years start, and you see a lot of the flu, or you see stomach bugs, or you see... and then we kind of hear about it like it&#x27;s going all throughout this state, or this province. And nothing to be worried about, it eventually goes away. Well, they use these biochips to create these things. In humans.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004358">00:43:58</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, the reason why we have seen the correlation between the COVID-19 pandemic, and the rising cost of food, is because somebody has to pay to put this stuff in your food. And that somebody is you.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004418">00:44:18</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: So that&#x27;s inflation.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: That is your inflation on food. The rising cost of food is due to the introduction of pharmaceutical manufacturers into the profitability in the food market. That&#x27;s why costs have nearly doubled. Because you&#x27;re actually paying for your vaccines one way or another, whether you went into a clinic and got a jab, or you&#x27;re getting it through your food. And now we are paying for it.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004452">00:44:52</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So is this going to continue? Well, without the operating system for the biochips that are in food, are they going to continue to keep the price of food high to pay the drug companies? Does it serve them to do that? That&#x27;s the only question I have. So. And looking - when you take over an operating system, meaning we&#x27;re turning it from their system, and their base platform, to our base platform - meaning Alpha Harmonic Genesis - they no longer have the accessibility to manipulate things using it or to create another platform like it, because their base platform has gone away. The more platforms that go away, the angrier they get. And today we have hit a very high peak.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004557">00:45:57</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Kim, can I ask a question before we move on? About, if we have consumed these biochips, is there anything we need to know? I mean obviously it&#x27;s not connected to anything - but I feel a little weird thinking that I ate some biochips, quite frankly.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Me too!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Is there anything that we should be doing? Like regular detoxification, the stuff that we always talk about? Will it eventually come out? Is it something that&#x27;s stuck in our bodies?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: No, it&#x27;ll eventually come out. Heavy metal detoxes probably wouldn&#x27;t hurt. Like, I&#x27;m a big fan of the Folium Immuno product that Dr. Babry (he is a doctor now) puts out, simply because it reduces all effects of radiation. Because these things run on radiation. They run on your Wi-Fi. You feel kind of upset when you grab your phone sometimes, whether it&#x27;s an emotional thing or a physical thing. To rid the body of them faster and to reduce any effects.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004709">00:47:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Also other things you can do, pine parts are great for that. So pine part tea (I know they make it in capsules) is great for reducing the damage that may have been done by the biochips when they were in effect.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: There are many different heavy metal detoxes out there on the market. I&#x27;m kind of a big fan of just making a smoothie once a week - it&#x27;s blueberry, cilantro, fresh-squeezed orange - this is a Medical Medium thing, so if you&#x27;re a fan of the Medical Medium you know the one I&#x27;m talking about. And that works pretty well, I think. There&#x27;s also cilantro essential oils you can take. Chlorophyll is another great one for ridding heavy metals from the body. And that&#x27;s pretty much what you need to do at this point.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004810">00:48:10</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Is there any way for us to be able to detect what foods this is in?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: All.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: All food. There was no escaping that if you were shopping at a grocery store.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: No. If you weren&#x27;t getting it from the air, and you weren&#x27;t getting it from your food, then you&#x27;re getting it from the water supply. It doesn&#x27;t matter what you do as a human being, you are not going to avoid this.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Well, that&#x27;s what they said. [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004835">00:48:35</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yep, that&#x27;s what they said and that&#x27;s exactly what they have done. And we&#x27;re going to talk about more of those things too. We might as well do that now, I guess.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Global operating systems. We are familiar, and have become increasingly familiar with things like the Internet of Body Things. This has to do with other types of vaccines as well, not just these types. And this was before the last few years, when they started getting it in you one way or the other. Internet of Body Things has to do with an Internet for Disease. There was a lot of operating systems that were focused on you. As an example, there was an operating system individually for your &quot;soul body&quot; is what it was called. Operating management system. And you had one for your emotional body management. Operating system. And you had one for your mental body. Operating system. Yep. Astral body - you name it, go through all the Planes of Existence as we&#x27;ve learned them, and you had an operating system that could interfere with all of them.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005001">00:50:01</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Next. Another little interesting fact that I found when I went into the maritime systems. Now as you know, there&#x27;s a lot of talk about orange boxes and black boxes on planes. Ships and boats all have something similar. They are meant to - the same thing for your car, same thing for trains, in commercial shipping and military ships and helicopters and drones and you name anything that moves, let&#x27;s call it all transportation systems, of not only civilians, but also militaries - all have some sort of a system within it in case of a terrorist attack where they can control the plane remotely. &quot;It&#x27;s for your safety and security,&quot; they will tell you. But in fact... it&#x27;s not.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So the ship in Maryland - not that long ago, it was a few weeks ago - that crashed into the bridge...</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005113">00:51:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Oh yeah yeah, where the bridge completely came down.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: They did that completely remotely. It was in the logs of the operating system. 100% certainty, a group of American SSP people were the ones that were testing the operating system and crashed the ship.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005132">00:51:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Intentionally crashed the ship, I&#x27;m assuming, right? Or they just didn&#x27;t know what they were doing?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yes, they did. Yes they did intentionally crash the ship. Same thing goes for other planes that have hit the news over the last several years, that have just downed, had mechanical failures, all those types of things. That is all created remotely, by a group of people with an operating system.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005203">00:52:03</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So they can turn your vehicle against you; deploy your airbags going hundreds of miles an hour - not that you drive that fast, unless you&#x27;re kind of an adrenaline junkie - but you could be going 60, 70, 80 mph down the freeway and your airbags could deploy, if they wanted to do that. They could turn off your automated braking system. They can turn anything off in your car that is run by a CPU or a central processing unit, of which all vehicles after, say, 1996 to 1998 had.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005239">00:52:39</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yeah, so now you&#x27;ve got your food. Now you&#x27;ve got Wi-Fi - most people have some kind of a Wi-Fi system within their house. Same thing goes for your television set base operating systems. Those frequencies that they send through your music and your phones and your apps - all that came from an operating system - an individualized cellular device management operating system, unto itself. Think about every single thing that is in your life was controlled. With no exceptions.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005320">00:53:20</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Now Kim, when you say &quot;controlled&quot;, is there a way to know like, how controlled? What would they do? Would they try to do something in a certain area of the world, a state, a territory? What would they do?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005338">00:53:38</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Oh, lots of things. It just depends on what they want to do, what their end objective is. It could be all humans. It could be an experience where there is supposed to be a connection to Source, and so they start remote controlling your emotional body, your mental body - they can make people crazy, they can give them mental health issues. Conversely, they can try to manipulate your mind. And so everybody&#x27;s all concerned about MK-Ultra programs - you are all MK-Ultra&#x27;d. In some way, shape, or form. It&#x27;s just whether it&#x27;s relevant for them to do so or not.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005428">00:54:28</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: The food that they feed our military is no different. Why do you think our military does the things that they do? Not normal for people. PTSD created by the same thing. They can make you look crazy so that nobody will believe you if you happen to become a &quot;conspiracy theorist&quot; quote-unquote.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005446">00:54:46</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Think about an aspect of your life - any part. Your clothing. What&#x27;s in your clothing? What is the smell of those chemicals in your clothing, anyway? And how does that affect your body? Can it cause radiation poisoning? Yes, it can. Can it do - yes! Yes it could, in the past. That smartwatch you&#x27;re wearing is another one; Bluetooth anything is another one; routers worldwide; fiber-optic cables... I&#x27;m trying to think of everything that we&#x27;ve gone through... hundreds of thousands of them.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And it started because of what the crazy Q-People were saying on their little clock website. Because they were saying, there was going to be a global shutdown. And I&#x27;m like, well, how are they going to do a global shutdown? And if I was Dr. Evil, where would I look? What would I do?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005545">00:55:45</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So electrical grids is another one - globally, worldwide - it doesn&#x27;t matter who installed it. You&#x27;re all running on the same operating system.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Oil and gas pipelines, same thing. You know, we&#x27;ve seen leaks everywhere, in the past. Why does that happen? To increase the price of fuel. Same thing with the Transneft pipeline that ran through the Ukraine from Russia. Same thing with the pipeline over there to China, from Russia. They&#x27;re not paying them anyway, I&#x27;m sure. There&#x27;s probably some kind of a threat between those two countries too.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005631">00:56:31</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: If you want to increase the price of oil and gas, you shut off the pipeline, say it&#x27;s a leak, and then all of a sudden the price of fuel at the pump goes up a couple of dollars. You could create all kinds of inflation-type events.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Agriculture is another one. Agricultural supplies, agricultural fertilizers, agricultural pest sprays. All that has something or other in it.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005659">00:56:59</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Same thing with the magnetic ink in the dollar bills that are in your pocket - or euro or peso or wherever you are - it&#x27;s the same. Everything had an operating system. Did I miss anything, Sunny? How about brushing your teeth?! (Sunny: Wow.) There is no product on the market that did not have an operating system.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Okay, so just to clarify though - has that been taken care of? Because there might be a lot of people freaking out right now as they&#x27;re watching this.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005729">00:57:29</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yeah, I kind of freaked out myself, as I went through hundreds of them over the weekend. I mean, hundreds, if not thousands of these different types of operating systems that were utilized by what we call Global Headquarters and members of the SSP and these types of things. So as far as I know, most of the operating systems we&#x27;re finding now are things that were installed by non-humans, for Other control.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005802">00:58:02</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, how many of these systems did the humans have access to? And what type of access? And was there always an override? So, on their side of it, Marduk would have had an override, as an example. Another program, if you remember. Y2K. Remember Y2K? Well, there was a Y2K-1, Y2K-2, Y2K-3, where they could actually shut down all electronics worldwide. It was like some kind of a worldwide switch. Yep. Causing mass panic and chaos. So, that was actually overridden by Marduk. He actually decided that that was not a good idea, and overwrote it.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: With the Y2K as we know it? That&#x27;s what actually happened? There was all that hype, and then nothing happened. So, Marduk called that off?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yep.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005859">00:58:59</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Thanks, Marduk, I guess.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yeah, no kidding. If you never thanked him for anything before. I&#x27;m sure there was another dastardly reason for that! [Both laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: &quot;Which one? How do I want to harm humanity today?!&quot; [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yeah, exactly. &quot;We&#x27;ll just let them install some biochips instead. That&#x27;s better!&quot; Yeah, so. As far as I know at this moment in time, the only thing I&#x27;m seeing are things that the humans walking the earth - even of the Deep State - wouldn&#x27;t have had access to. But they definitely wanted it back, for sure.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005943">00:59:43</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, as far as a change. Now, there was a lot of talk about a global shutdown, a big shift. Now the Q-People are talking about Marduk, and Enki, and Enlil coming back, and &quot;They are back.&quot; Nobody&#x27;s back. It&#x27;s all a lie - it&#x27;s all a flat-out lie - there are no aliens that have come to help them in any way. But. I know I&#x27;ve talked before about the Aeon Flux. Do you remember me talking about the Aeon Flux?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: I don&#x27;t remember that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010027">01:00:27</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: All right. So, twice a year, there is a transition that occurs on planet Earth - and as a Nexus planet, exclusively on Earth. And this period of time is called - well, I don&#x27;t think we&#x27;re going to have it anymore, after this time - but it was called the Aeon Flux, or the Eternal Flux. And it&#x27;s a period of time - and it usually lasts no longer than 48 hours - where Earth, Source, Neutral Source, and Anti-Source aligned perfectly. And there is... I mean, there is always a communication that happens between All-That-Is - but it&#x27;s typically a Source decision-making time, is what would happen every year.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010129">01:01:29</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And depending on where we were in the Ages and who was in control of Earth and those types of things would determine what was going to happen, like fate. And if there was going to be any changes made. The Flux would have been a Neutral Zone. So it&#x27;s not Dark, it&#x27;s not Light, and that transition for us this year began again on Saturday and continued on through probably early this morning my time. And the Flux is a time of no Age, and a time of no dominant Crystalline or Anti-Crystalline Time. It is completely a Neutral period, and a pass-through of Neutrality.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010228">01:02:28</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, we&#x27;ve talked about the Creator - Source, as we know - and Anti-Source. And we&#x27;ve also talked about Neutral Source - which was kind of like the management company, depending on what Age - you could call it Source and Anti-Source combination. But it was also kind of like a regulator for Ages, time, to make sure that no beings on one side or the other violated any kind of a Covenant with Source. It was kind of that neutral space in between.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010312">01:03:12</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, the Flux is ruled solely by the management, or the regulator period. But this time, since we are now in the Golden Age - and even though we went through a Flux this weekend - from our end of it a Flux is a perfect time to end certain things, while you&#x27;re in the No Age/No Space/No Thing, and while there&#x27;s that alignment that happens.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010347">01:03:47</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, there were some things that did end this weekend. And, some interesting little tidbits were some Covenants that were between Eris - you remember Eris from a year or two ago - I mentioned &quot;the God of War&quot; as you know it was a female, and the opposite of me. And Eris, that Covenant finally expired, which was good for us. And an override program for Omega. There was also some additional changes that happened as far as the Omegaverse was concerned. And the beginnings of the conversion of that to an extension of the Alphaverse also started this weekend.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010444">01:04:44</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And this part is interesting, because even though we had the G-O-L-D Declaration [Giver of Life Declaration], and we&#x27;ve had a lot of changes that have taken place, I guess a Flux period - we have gotten to such a point with the removal of Dark and Dark Energy, Dark Forces, Dark Matter, to where it appeared that Source was taking over Anti-Source during this Flux. Normally, it was a time of a decision - is what it looked like to me - of which one was going to exist for all eternity as we move into a Golden Age.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010531">01:05:31</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And somehow this was something that the Deep State had very little understanding of as well. You know, I&#x27;m still trying to sort it out, so I&#x27;m just giving you the information as I understood it based on the events that happened over the weekend. From their side they were thinking Omega was going to take over Alpha and they were going to be back in charge. And I had been hearing that since Friday night, from them. And I&#x27;m like, why are we... what is going on? And then of course, always - at the last second - I knew about the Aeon Flux, I just didn&#x27;t realize that we were going to do a pass-through of the Flux. It&#x27;s almost like dial-up destiny, Source style or something. It&#x27;s interesting.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010617">01:06:17</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But, for them, they felt like that was their opportunity, and perhaps that&#x27;s the Bible humping? Maybe they wanted the contract with Source? Or they figured they&#x27;d hedge their bets - they would bet now on Light Source and Dark Source and whichever one comes out, they&#x27;ll have their position as The Chosen Ones, as long as they declare themselves The Chosen Ones, I guess? Not really sure.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010644">01:06:44</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, needless to say, I believe that by this morning they have figured out that they&#x27;re not The Chosen Ones. And that they did not get back either side, or control of either side. And moreover than anything, any remaining operating systems that they had even limited access to are going away. So their ability to control these things that I&#x27;m telling you about - and the reason why I&#x27;m telling you about them now - is because these things are not a threat anymore.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010717">01:07:17</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Could they create another Internet of Body Things? Or Internet of Things where they control your smart meters? There&#x27;s another one. Internet of Things controlled a lot - your water meter, sewage systems, I mean, you name it, it&#x27;s there. And without the full knowledge of an operating system that no longer operates in a Dark way, they would never - our system operates on a Light system, it&#x27;s basically a codec, as you know, is used on the computers, mainly for video, for producing video, and that kind of thing, because it&#x27;s just a version of displaying light when you see a video - normal light.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010813">01:08:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But our system is a lot more sophisticated than that. So they&#x27;re not going to be able to recreate a program like this, Number 1. Number 2: they don&#x27;t have access to the base platform at all to do that anyway. And Number 3: they actually never did. They never... these things were granted by a submission to the Hall of Records, which would have eventually gone to Marduk or Eris or whoever was in control of the Dark records in Omega and would then grant them access to the base platform for which to build their Internet of Body Things. Or the Food Internet. And those types of things.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010857">01:08:57</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So this is a big win for us. It&#x27;s a necessary step in making the changes that we need to make. Not only that, in some cases - not all of this, and sorting through it, I&#x27;m like, &quot;Well, I&#x27;m wondering if we could use this for something positive?&quot; &quot;If it&#x27;s hooked up to a Light platform, could I use those things to heal?&quot; I don&#x27;t know yet. There would probably be some reverse engineering or something, and I&#x27;m not willing to take a risk until I have fully explored the use of them, and if they just need to be terminated and that&#x27;s the end of that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010943">01:09:43</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But one thing is for sure is it&#x27;s making them very angry. They are angry this morning, because they have figured out that their systems - or whatever they were expecting as God&#x27;s Chosen People - didn&#x27;t come back. They are yelling and screaming. There is no money that came out. That kind of thing. No control, and actually as a matter of fact, they lost control. Further. Things are dissipating very nicely over there on that side. And the only thing that was left was anything that was dual. So we might still have remnants in Alpha of some of these programs of dual control, which then allow them to use their old Black Sun access codes for risk management services that they provided to the Deep State. So that&#x27;s why they had to go. So those are being removed, and replaced with our base platform and no longer a dual Alpha-Omega system. So they are out.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011055">01:10:55</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: This will also help us (in the long run) control financial systems further. There was a few more things there. Also, all base Unix platforms, Linux, all of those, which was a positive thing for us.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Transportation, those types of things, you know, I don&#x27;t know. I might keep some of those. There&#x27;s some in there, for example, semi-trucks, there&#x27;s also C-130s and military-type transport planes. And they could prove useful - the control systems could prove useful for preventing, for example, terrorists from obtaining weapons. They could prove useful, if you don&#x27;t want troops on the ground somewhere, and you stop the plane from taking off. So, I could see some positive benefits for humanity for stuff like that. Stealing is another one. They transport all kinds of substances we probably don&#x27;t want in our children&#x27;s bodies - that they might find places.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011209">01:12:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: You could severely disrupt, actually, the proliferation of certain things from like Pfizer, Moderna. I mean think about it - transportation - if it&#x27;s not on the shelves, maybe, you know, how many times does that take? So these are options that I&#x27;m thinking about. Like do we need to keep it, do we not? We&#x27;ll see. But it actually helps us if we&#x27;re going to take down global corporations in the future - when we have a replacement for it.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011243">01:12:43</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So there are some things that are critical for human survival at this moment - things like insulin and stuff - we&#x27;ve talked about that. And obviously food is necessary, until we can replace it with something different, we can&#x27;t do too much destruction. And I know people are like, &quot;Oh, we want it out of the grocery stores! I&#x27;m going to crawl under a rock now.&quot; Well, you know it&#x27;s an evil plan, proliferated by evil people, that want to do evil things.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011322">01:13:22</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Is there still a rumor out there that I&#x27;m a bad person for not letting them do what they wanted to do? Yes, there is. I&#x27;ve heard a little bit from some people - some operatives and stuff - they are being told by their people that I am doing something very bad for this country. Now, I&#x27;m not doing something very bad for this country, meaning the United States, or anywhere else for that matter. I simply think that... I disagree with the fact that you&#x27;re going to put stuff in my food that you can control remotely to cause disease in my person. I disagree that you should be able to do that. I disagree with that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011420">01:14:20</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I also disagree that you are putting things into my body that I don&#x27;t consent to. I disagree with you. There was a chemtrail control system, meaning the stuff that gets sprayed on you - you&#x27;re worried about heavy metals and poisons and whatever else is out there on the internet. That&#x27;s not the purpose, that was never the purpose behind them - the purpose was always to get the stuff into you, one way or the other, so they could control you properly, in their mind.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011455">01:14:55</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So if me destroying their ability to crash ships into bridges, and there was actually a demolition for bridges and infrastructure in general, whether you know it... There was also - you ever wonder how your car, you&#x27;re driving down the freeway, and it kind of goes &quot;beep beep beep beep beep&quot; like when you cross over the line? How does it know you&#x27;re crossing over the line? Some models of cars - when you&#x27;re driving down the freeway and there&#x27;s multiple lanes - they will actually beep at you when you are crossing over the white line or yellow line on the road. That is due to magnetic ink, friends - which is also controlled!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011540">01:15:40</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Wow! (Kim: Yep.) That&#x27;s crazy.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Mhm. They can detect how much cash is in your pocket - if you are traveling on an airplane, traveling on a freeway - all that is managed by these same systems. Your weather control systems that everybody is so worried about also had an operating system unto itself. Atmospheric controls. Manipulation of meteor systems. Crashing meteors into Earth. All of that - now they wouldn&#x27;t have had access to that, as far as humans go - but as far as the Others go, yes they did. We actually call it today - the last time that it happened on a grand scale - we call it the &quot;Mediterranean Sea.&quot;</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Wow...</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011631">01:16:31</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yep. We have been under some serious attacks here for quite a long time. But it&#x27;s getting better; it&#x27;s getting better. And you should reach around and give yourself a big pat on the back, because you&#x27;ve survived more than you will ever know, and you are still here. And you are still reaching out to the Creator. And you never gave up faith and you never gave up hope for a better humanity. Because I can tell you they tried every way possible not to let you do that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011713">01:17:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And it&#x27;s so much worse than you could ever read on an internet blog, conspiracy site, or otherwise. It was so much worse! They could - you think you&#x27;re going to sail away on a boat and you&#x27;re free, and you feel freedom traveling around the world in a sailboat or something like that - you&#x27;re wrong. Because you have electronics in there, and they could shut that thing down, sink it - whatever you can possibly imagine - at any given moment in time. You are not free in any way, and you were not on your own in any way. You were not exercising your sovereign rights in any way. You were, by being under maritime law - meaning more than a mile offshore, that kind of thing - that is a complete and total lie.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011800">01:18:00</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: As far as these wars and things they talk about with tanks and people fighting - all of that&#x27;s remote-controlled. All of it. Every single bit of it. Helicopters. There was a story in the news about a military helicopter going down a few weeks ago. I&#x27;m sure that was done on purpose - whoever was in there they didn&#x27;t want them to land properly. They kill their own people. They are brutal in every way. And all to appeal to, apparently, themselves, self-declared God&#x27;s Chosen People. If that&#x27;s the god that allegedly is driving them to do all this crazy stuff, that&#x27;s not one I want in my life.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, any questions, Miss Sunny? I know - scary.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011901">01:19:01</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: It&#x27;s kind of a lot to take in. Yeah, it is scary. I just think about all the times that I flew. Got in my car, or whatever! [Laughing] You start to reflect a little. And it&#x27;s not to spread fear - that&#x27;s not what we&#x27;re trying to do, guys. Don&#x27;t be scared to get in your car and things like that. But I&#x27;m just glad - you know, some people are born awake and aware, and I&#x27;m really glad I wasn&#x27;t one of those people!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I know! [Both laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: I&#x27;m just being honest, because ignorance can be bliss. Until we&#x27;re ready to really do something about it, and be able to have the power to do that. I&#x27;m glad that&#x27;s when I realized what was going on.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011941">01:19:41</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: You know, there was always some element of it in my life, from a young age. But for the most part, as far as this crazy stuff goes, yeah, I&#x27;m glad I didn&#x27;t know. I mean I&#x27;m actually glad I didn&#x27;t know until recently on some of these things. I&#x27;m going to have to try to figure out a way - that&#x27;s what I was thinking, the first thing I said, I was like, &quot;Jeez! I need to go get a greenhouse; I need to figure out how to grow food in the winter! I don&#x27;t want to eat your food anymore! I can&#x27;t let your rain fall on my food!&quot; [Both laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Walk around in a bubble, like a Faraday bubble.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I know. Even being out in the woods doesn&#x27;t help you any. It was bad.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah. Yeah it was.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012040">01:20:40</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I guess when they talk about control, they definitely did a bang-up job. And by &quot;they,&quot; I&#x27;m not even talking about the humans. I mean, the humans had limited access to this stuff - I&#x27;m more talking about the Others that were here. But I guess you&#x27;ve got millions of years on us, on how to create control systems. Well, we&#x27;ve only had a few years on how to uncreate control systems.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012113">01:21:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But I can definitely see some of these things being useful in taking out the remaining things that the Cabal controls, or the Deep State - whatever you want to call them - the Orders, plural. So that&#x27;s something I&#x27;m probably days away from even looking at, at this moment. Because I need to make sure, first, that I have them all. And how many of them were running autonomously, with standing orders? As an example. You can set your computer to reset every night at midnight, if you want to. Well, they can set something to reset at any given moment in time.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012154">01:21:54</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Standing orders can be a real problem. So I want to make sure that all of those things are done, and then I&#x27;ll start looking at all my new toys, and see if I can do something positive with them. Or at least I can disrupt their corporations. I can disrupt their patents that they stole from people - which everything they have they stole - so can I use it for something positive to help with the way that C.A.R.E. is doing things?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012226">01:22:26</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I think so. And to those out there that think I am doing something wrong, well, I think you need to look in the mirror at yourself. Really. And honestly, if what I see you people doing - and you think I&#x27;m wrong? - then I think I should be elated, and flattered even.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah. Did you have anyone reach out, Kim? I think it was on Friday, we talked about the new deal that you put forward. Did you have anyone reach out to you?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012302">01:23:02</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Ahh, you know, I think they were all busy trying to see if the Flux was going to go in their direction. But no, no not yet. But right now there is fights, literally physical fights going on in the Treasury Department. Oh, some interesting news - the Federal Reserve in New York has moved. The security looks like it&#x27;s out there, and all that - looks like stuff is still going on there in that building - but they actually moved over to the Treasury Department on the 1st of May.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: What do you think was the point of that?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012343">01:23:43</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: In my opinion, it&#x27;s because the people that run the Treasury Department are wanting to control all of the wares of the Federal Reserve. Which is none, actually, other than the humans. And take over utilizing treasuries worldwide. Now, the people that I&#x27;m referring to that control the treasury departments are the Order of the Black Sun, the SSP - remember, the SSP last week was positioning themselves to be in control of their masters and everyone and everything? But yeah, those are the people that wanted that to occur. Now eventually they&#x27;re going to move all the Fed offices into Treasury Departments. So there are 12 locations - technically 13 but 12 that you know about - and they were all supposed to move into Treasury buildings and combine the two. So that the Treasuries can now control currencies worldwide. And that didn&#x27;t work out either.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012452">01:24:52</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, you know, their perception of what control is also somewhat skewed. They know that they have back doors into ships and those types of things, for example. But their perception... although some of these things can be used for control of some things. But their base platforms that allow these things to exist are not even on this planet. They were from elsewhere.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012539">01:25:39</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So their little world, in their little world the Federal Reserve controls currency, in their tiny little minds. But it doesn&#x27;t - it never did - it was a pass-through; it was a front. It is the public face that is the acting division of the Financial System for the world. They feel by moving it from one location to another - and all you&#x27;re doing is shuffling some people and records and whatnot of days past over to another building - is going to give them some kind of control? No. And that was pretty apparent because they tried to install the FedNow system into the Treasury this weekend. I know. God bless Duck Dynasty.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: I mean, they&#x27;re consistent. They&#x27;re consistently doing the wrong things. But they are consistent.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012634">01:26:34</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: They&#x27;re consistently under the impression that control means &quot;X&quot;. &quot;Take control over the Fed, and you have control over the Financial System.&quot; That is not correct. The Fed has never had control of the Financial System. And if you were any kind of an operative, you would already know that. So, no offense to these people, and this is not an egotistical thing. I mean technically, you and I together know more than they do. So just let us handle it, boys.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012713">01:27:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So that&#x27;s kind of where we sit right now. It&#x27;s pretty chaotic out there today, energy-wise and Deep State-wise and Duck Dynasty people-wise. Are we actually going to get any stuff? I don&#x27;t know. It&#x27;s only been a couple of days. We went through the Flux - another disappointment for the Deep State - governments still need money, operatives still need money, everybody still needs money. So we&#x27;ll see! Right now, I mean, honestly I... well we&#x27;ll see.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012755">01:27:55</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: There is some talk about potentially some meetings going on with some people coming into town, possibly some military people of some sort. We&#x27;ll see if they get stopped by the crazy people. God&#x27;s Chosen Ones. That&#x27;s what I think. Maybe we should just call them that from now on. They want to be God&#x27;s Chosen People, we&#x27;ll see if they stop them or not.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012824">01:28:24</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Again, this is all in the name of us moving forward, moving on our own. Operating systems - as it relates to the Financial System - are an integral part of what we need for security purposes in the interim. And there are a few others that we now have that were important, such as legal systems, justice systems, those types of things. Those could all have been manipulated on the back door. Moving up of court cases, and manipulating outcomes, and judges, and all that type of thing - that&#x27;s important, we don&#x27;t have that. We don&#x27;t want them to take us to court and manipulate our case.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Traffic systems is another one, lights and those little cameras that take your picture when you get a speeding ticket. Right on the little light post or whatever - that needs to go, for now. Imagine turning both lights green at the same time at a four-way stop.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012937">01:29:37</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah, I was noticing that. It was the other day, maybe it was last week, I was driving my kids to school. And I don&#x27;t really pay attention - I mean I pay attention to the traffic lights - but I don&#x27;t usually pay attention to like everything else that&#x27;s up there you know with the lights. And I was just kind of staring at the light and then I noticed there were all these cameras up there. And then I looked at the other intersection and all these cameras. And every single - you know, I don&#x27;t live in a super big town, I live in a suburb of San Diego but it&#x27;s not San Diego, it&#x27;s a small town - and just on my way to the kids&#x27; school: every single light had all these cameras. And I was like, they could see me, they could watch me every day drop my kids - maybe they are - I don&#x27;t know. It&#x27;s not that exciting, guys [laughing]. But I don&#x27;t know if I just kind of subconsciously choose not to think about that kind of stuff, because I know it&#x27;s happening on some level. But I was kind of shocked. And I know they pass it off as security and blah blah blah, but they have access to all that information if they wanted it.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013040">01:30:40</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well they got you every way but loose. I mean OnStar, the little program that clicks in if you&#x27;re in a car accident. All that was controlled. They could turn on the speakers in your car, through your radio, through your... Yep, you&#x27;ve got plenty of cameras throughout your car that they can watch. And then to add to that even further, now they&#x27;ve got it on the light post. Facial recognition, all those kinds of things. They allegedly do it so they can fight... find criminals. It&#x27;s the same thing with the full feeds at Walmart. You know you&#x27;re going through the self-checkout, you got [a] little camera watching you do the thing. Yeah, that is a direct feed to the FBI.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Oh my gosh!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013129">01:31:29</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yep. I mean, you have zero privacy. In your home, zero privacy. You think you&#x27;re doing whatever with your spouse and you have privacy - you don&#x27;t. In your shower - you don&#x27;t. There&#x27;s no privacy anywhere. Take out your phones, turn off your routers, turn off your Wi-Fi, turn off all the streaming - turn everything off in your house, and you still don&#x27;t have any privacy. You have electrical lines that are running through your house. And there&#x27;s always electricity. Even when the lights are switched off there are always those lines running through your house. So you have no privacy, there&#x27;s none. Zero, zilcho. You don&#x27;t even have privacy for what&#x27;s inside you. There&#x27;s nothing - they stopped at nothing to fully control us. And it was bad. You worried about financial systems, you worry about this, and you see these videos about this or that on the internet - it is way worse than they ever let you on to. Way worse. So.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013238">01:32:38</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: We&#x27;re turning some serious corners as far as human development is concerned, that&#x27;s for sure. And positive changes for Earth as well. A lot of manipulation: plant life, you name it. All of the kingdoms on Earth. Plants. Bacteria. So on and so forth, were all controlled as well. Yep.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Oh, boy. Well, we&#x27;re breaking it down. Breaking it down.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013309">01:33:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Breaking it down, breaking it down. One thing at a time. Always moving forward, in preparation for us to do things by ourselves - without any faction of their groups&#x27; involvement.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Sounds good to me.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: All right. We&#x27;ll see you on Wednesday.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: See you then.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013330">01:33:30</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[Epilogue]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013428">01:34:28</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[End of report]</div>
+    </div>
+
+</div>
+
+<!-- First-click notice (shown once) -->
+<div id="ytNotice" class="yt-notice" hidden>
+    <div class="yt-notice-box">
+        <div class="yt-notice-title">YouTube embedded player</div>
+
+        <div class="yt-notice-body">
+            This page uses YouTube's official embedded player so you can watch or listen while reading. The video streams directly from YouTube and counts as a normal view under YouTube's standard system. All playback features are provided by YouTube's standard player.<br><br>
+            The video remains the property of its creator and is not stored on this website.<br><br>
+            If you prefer, you can <a id="ytNoticeInlineLink" href="https://youtube.com/watch?v=8RnDudkKwlU&amp;t=2149s" target="_blank" rel="noopener">open the video on YouTube</a>.
+        </div>
+
+        <div class="yt-notice-actions">
+            <button type="button" id="ytNoticeContinue">Continue</button>
+            <button type="button" id="ytNoticeCancel">Cancel</button>
+
+            <label class="yt-notice-check">
+                <input type="checkbox" id="ytNoticeDontShow">
+                Don't show again
+            </label>
+        </div>
+    </div>
+</div>
+
+
+<!-- First-click Translate notice -->
+<div id="translateNotice" class="yt-notice" hidden>
+    <div class="yt-notice-box">
+        <div class="yt-notice-title">Translate this report</div>
+
+        <div class="yt-notice-body">
+            Google Translate will create an automatic translated view of this report. The original English report remains unchanged.<br><br>
+            Translations are automatic, so names, phrases, or specialized terms may sometimes be rendered differently.<br><br>
+            Choose your default translation language. This choice will be remembered on this device, and you can still change languages later using Google's toolbar.<br><br>
+
+            <label for="translateLanguage"><strong>Default language:</strong></label>
+            <select id="translateLanguage" style="margin-left:8px; padding:5px;">
+                <option value="es">Spanish</option>
+                <option value="hy">Armenian</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="ru">Russian</option>
+                <option value="pt">Portuguese</option>
+                <option value="it">Italian</option>
+                <option value="nl">Dutch</option>
+                <option value="pl">Polish</option>
+                <option value="uk">Ukrainian</option>
+                <option value="zh-CN">Chinese (Simplified)</option>
+                <option value="zh-TW">Chinese (Traditional)</option>
+                <option value="ja">Japanese</option>
+                <option value="ko">Korean</option>
+            </select>
+        </div>
+
+        <div class="yt-notice-actions">
+            <button type="button" id="translateNoticeContinue">Continue</button>
+            <button type="button" id="translateNoticeCancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Fixed dock (expanded/collapsed) -->
+<div id="videoDock" class="video-dock" hidden>
+    <div class="video-dock-inner">
+
+        <div class="video-dock-bar">
+            <button class="header-btn" type="button" id="videoCollapse">Collapse</button>
+            <button class="header-btn" type="button" id="videoExpand" hidden>Expand</button>
+            <button class="header-btn" type="button" id="videoClose">Close</button>
+            <button class="header-btn" id="decreaseVideo">Video&nbsp;-</button>
+            <button class="header-btn" id="increaseVideo">Video+</button>
+
+            <a id="videoOpen" href="https://www.youtube.com/@UnitedNetworkNews2024" target="_blank" rel="noopener">UNN</a>
+
+            <div id="audioBarControls" hidden style="display:none; align-items:center; gap:6px; margin-left:auto; margin-right:auto;">
+                <button type="button" class="header-btn" id="audioBarPlayPause2" onclick="var a=document.getElementById('audioDockElement'); if(a.paused){a.play();this.textContent='⏸';}else{a.pause();this.textContent='▶';}">⏸</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-30);">-30</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-10);">-10</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.max(0.2,Math.round((a.playbackRate-0.2)*10)/10);">Slower</button>
+                <span id="audioBarRate" style="font-size:13px; min-width:3em; display:inline-block; text-align:center;">1.0x</span>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.min(3.0,Math.round((a.playbackRate+0.2)*10)/10);">Faster</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=10;">+10</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=30;">+30</button>
+            </div>
+
+            <div id="audioBarRightControls" style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+              <!-- <button class="header-btn" type="button" id="audioBarPlayPause" hidden onclick="var a=document.getElementById('audioDockElement'); if(a.paused){a.play();this.textContent='⏸';}else{a.pause();this.textContent='▶';}">▶</button> -->
+                <span class="video-dock-nowplaying" id="nowPlayingText"></span>
+            </div>
+
+        </div>
+
+        <!-- player container controls size now -->
+        <div class="video-dock-player vtiny">
+
+            <iframe id="videoFrame"
+                    src=""
+                    title="YouTube player"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen></iframe>
+
+            <div class="yt-inline-note">
+                <span id="ytPowered" title="This page uses YouTube's official embedded player so you can watch or listen while reading. The video remains the property of its owner.">Powered by YouTube embed</span>
+            </div>
+        </div>
+        <div id="audioDockPlayer" hidden style="padding: 9px 10px 10px 10px; max-width: 960px; margin: 0 auto; text-align: center;">
+          <div style="margin-bottom: 8px;">
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-30);">-30s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-10);">-10s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.max(0.2,Math.round((a.playbackRate-0.2)*10)/10); syncAudioRateDisplays();">Slower</button>
+              <span id="audioRate" style="font-size:13px; min-width:3em; display:inline-block; text-align:center;">1.0x</span>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.min(3.0,Math.round((a.playbackRate+0.2)*10)/10); syncAudioRateDisplays();">Faster</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=10;">+10s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=30;">+30s</button>
+          </div>
+          <audio id="audioDockElement" controls preload="none" style="width: min(960px, 100%);">
+             <source id="audioDockSource" src="" type="audio/mpeg">
+              Your browser does not support the audio element.
+          </audio>
+      </div>
+
+    </div>
+</div>
+<footer class="site-footer" style="text-align:center; margin-top:40px;">
+  <small>© 2026 Technology Solutions of WA. All rights reserved.</small>
+  <br><small id="spokeTag" style="opacity:0.7;"></small>
+</footer>
+
+<script>
+(function () {
+    var tag = document.getElementById("spokeTag");
+    if (!tag || !window.fetch) return;
+    var LABELS = { github: "GitHub Pages", render: "Render" };
+    fetch("/GIA-Reports/docs/spoke.json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+            if (j && j.spoke) tag.textContent = "Served by: " + (LABELS[j.spoke] || j.spoke);
+        })
+        .catch(function () {});
+})();
+</script>
+
+<script src="/GIA-Reports/docs/scripts/ReportLiveGIA.js" type="text/javascript"></script>
+
+<script>
+function $(id) {
+    return document.getElementById(id);
+}
+
+function syncAudioRateDisplays() {
+    var audio = document.getElementById("audioDockElement");
+    if (!audio) return;
+
+    var text = audio.playbackRate.toFixed(1) + "x";
+    var expandedRate = document.getElementById("audioRate");
+    var collapsedRate = document.getElementById("audioBarRate");
+
+    if (expandedRate) expandedRate.textContent = text;
+    if (collapsedRate) collapsedRate.textContent = text;
+}
+</script>
+
+<!-- GIA++ YouTube Dock JS (template-only) -->
+<script>
+function updatePoweredLabel() {
+        const box = document.querySelector("#videoDock .video-dock-player");
+        const label = document.querySelector("#videoDock #ytPowered");
+        if (!box || !label) return;
+
+        if (box.classList.contains("vmicro")) {
+                    label.textContent = "Powered by YouTube";
+                } else {
+                            label.textContent = "Powered by YouTube embed";
+                        }
+}
+
+/* NEW: measure actual dock/header heights and set offsets dynamically */
+function updateDockOffset() {
+    var dock = document.getElementById("videoDock");
+    var header = document.getElementById("normalHeader");
+    var content = document.getElementById("content");
+
+    if (!header || !content) return;
+
+    /* No dock visible: restore defaults */
+    if (!dock || dock.hidden) {
+        header.style.top = "0px";
+        content.style.paddingTop = "";
+
+        // NEW 20260225: only normal header is in play
+        var headerH0 = (!header.hidden) ? (header.offsetHeight || 0) : 0;
+        document.documentElement.style.setProperty("--hdr-offset", headerH0 + "px");
+        return;
+    }
+
+    /* Dock visible: push header down (if header is visible) and pad content */
+    var dockH = dock.offsetHeight || 0;
+    var headerVisible = !header.hidden;
+    var headerH = headerVisible ? (header.offsetHeight || 0) : 0;
+    // NEW 20260225: total fixed coverage at top = dock + visible header
+    document.documentElement.style.setProperty("--hdr-offset", (dockH + headerH) + "px");
+
+    if (headerVisible) {
+        header.style.top = dockH + "px";
+    }
+
+    /* Clear both dock + visible header, plus a little breathing room */
+    content.style.paddingTop = (dockH + headerH + 10) + "px";
+}
+
+function adjustVideoSize(direction) {
+    var box = document.querySelector("#videoDock .video-dock-player");
+    if (!box) return;
+
+    const videoSizes = ["vmicro", "vtiny", "vmini", "vsmall", "vmed", "vlarge", "vhuge"];
+
+    // Find current size class on the CONTAINER (not the iframe)
+    var currentSize = videoSizes.find(size => box.classList.contains(size));
+
+    // Default if none present
+    if (!currentSize) {
+        currentSize = "vtiny";
+        box.classList.add(currentSize);
+    }
+
+    var idx = videoSizes.indexOf(currentSize);
+
+    if (direction === "increase" && idx < videoSizes.length - 1) {
+        box.classList.remove(currentSize);
+        box.classList.add(videoSizes[idx + 1]);
+    } else if (direction === "decrease" && idx > 0) {
+        box.classList.remove(currentSize);
+        box.classList.add(videoSizes[idx - 1]);
+    }
+    updatePoweredLabel();
+    updateDockOffset();
+}
+
+on("increaseVideo", "click", () => adjustVideoSize("increase"));
+on("decreaseVideo", "click", () => adjustVideoSize("decrease"));
+
+(function () {
+    var LS_NOTICE = "gia_embed_notice_seen";
+    var LS_COLLAPSE = "gia_video_collapsed";
+    var currentUrl = "";
+
+    function show(el) { if (el) el.hidden = false; }
+    function hide(el) { if (el) el.hidden = true; }
+
+    function extractVideoId(url) {
+        if (!url) return "";
+        var m = url.match(/[?&]v=([^&]+)/);
+        return m ? m[1] : "";
+    }
+
+    function toEmbedUrl(videoId, rawUrl) {
+        if (!videoId) return "";
+
+        var embedUrl = "https://www.youtube.com/embed/" + videoId + "?autoplay=2&rel=0";
+
+        try {
+            var parsed = new URL(rawUrl);
+            var t = parsed.searchParams.get("t");
+
+            if (t) {
+                var seconds = parseInt(t, 10);
+                if (!isNaN(seconds) && seconds > 0) {
+                    embedUrl += "&start=" + seconds;
+                }
+            }
+        } catch (ex) {}
+
+        return embedUrl;
+    }
+
+
+    function setNowPlayingDockBar(url) {
+      var t = $("nowPlayingText");
+      if (!t) return;
+      t.textContent = url ? ("Now playing: " + url) : "";
+    }
+
+    function openDock(url) {
+        var dock = $("videoDock");
+        var frame = $("videoFrame");
+        var openA = $("videoOpen");
+
+        var vid = extractVideoId(url);
+        if (!vid) return false; /* not a watch URL */
+
+        if (openA) openA.href = url;
+        if (frame) frame.src = toEmbedUrl(vid, url);
+
+        show(dock);
+
+        // If your actual outer container is videoDock, ignore this line or map IDs consistently.
+        document.body.classList.add("has-video-dock");
+        document.body.classList.remove("audio-dock-active");
+
+        var collapsed = (localStorage.getItem(LS_COLLAPSE) === "2");
+        if (collapsed) {
+            document.body.classList.add("video-collapsed");
+            show($("videoExpand"));
+            hide($("videoCollapse"));
+        } else {
+            document.body.classList.remove("video-collapsed");
+            hide($("videoExpand"));
+            show($("videoCollapse"));
+        }
+
+        currentUrl = url;
+        setNowPlayingDockBar(url);
+        updatePoweredLabel();
+        updateDockOffset();
+        return true;
+    }
+
+    function closeDock() {
+
+        var frame = $("videoFrame");
+        var dock = $("videoDock");
+
+        var audioDockPlayer = $("audioDockPlayer");
+        var audioDockElement = $("audioDockElement");
+        var audioDockSource = $("audioDockSource");
+        var videoBox = document.querySelector("#videoDock .video-dock-player");
+        var nowPlayingText = $("nowPlayingText");
+
+        var audioIsOpen = !!(audioDockPlayer && !audioDockPlayer.hidden);
+        var ppBtn = document.getElementById('audioBarPlayPause');
+        if (ppBtn) ppBtn.textContent = '▶';
+
+        if (frame) frame.src = "";
+
+        if (audioIsOpen) {
+            try {
+                audioDockElement.pause();
+                audioDockElement.currentTime = 0;
+            } catch (ex) {}
+
+            if (audioDockSource) audioDockSource.src = "";
+            if (audioDockElement) audioDockElement.load();
+            audioDockPlayer.hidden = true;
+        }
+
+        if (videoBox) videoBox.hidden = false;
+
+        hide(dock);
+
+        document.body.classList.remove("has-video-dock");
+        document.body.classList.remove("video-collapsed");
+        document.body.classList.remove("audio-dock-active");
+
+        localStorage.removeItem(LS_COLLAPSE);
+
+        currentUrl = "";
+        setNowPlayingDockBar("");
+        if (nowPlayingText) nowPlayingText.textContent = "";
+
+        hide($("videoExpand"));
+        show($("videoCollapse"));
+
+        updateDockOffset();
+    }
+
+    function collapseDock() {
+        syncAudioRateDisplays();
+        document.body.classList.add("video-collapsed");
+        localStorage.setItem(LS_COLLAPSE, "2");
+        show($("videoExpand"));
+        hide($("videoCollapse"));
+        updateDockOffset();
+    }
+
+    function expandDock() {
+        document.body.classList.remove("video-collapsed");
+        localStorage.removeItem(LS_COLLAPSE);
+        hide($("videoExpand"));
+        show($("videoCollapse"));
+        updateDockOffset();
+    }
+
+    function showNotice(onContinue, url) {
+        var notice = $("ytNotice");
+        var btnContinue = $("ytNoticeContinue");
+        var btnCancel = $("ytNoticeCancel");
+        var chk = $("ytNoticeDontShow");
+        var inlineLink = $("ytNoticeInlineLink");
+
+        /* If the notice UI isn't present for some reason, just continue */
+        if (!notice || !btnContinue || !btnCancel || !chk) {
+            onContinue();
+            return;
+        }
+
+        /* Keep the inline link pointed at the current video URL */
+        if (inlineLink && url) inlineLink.href = url;
+
+        show(notice);
+
+        function cleanup() {
+            hide(notice);
+            btnContinue.onclick = null;
+            btnCancel.onclick = null;
+        }
+
+        btnContinue.onclick = function () {
+            if (chk.checked) localStorage.setItem(LS_NOTICE, "2");
+            cleanup();
+            onContinue();
+        };
+
+        btnCancel.onclick = function () {
+            if (chk.checked) localStorage.setItem(LS_NOTICE, "2");
+            cleanup();
+        };
+    }
+
+    var watchLink = $("watchLink");
+    var videoClose = $("videoClose");
+    var videoCollapse = $("videoCollapse");
+    var videoExpand = $("videoExpand");
+    var watchOpen = $("watchOpen");
+
+    if (!watchLink) return;
+
+    document.querySelectorAll(".video-part-link").forEach(function (link) {
+        link.addEventListener("click", function (e) {
+            e.preventDefault();
+
+            const url = link.getAttribute("data-video-url");
+            if (!url) return;
+
+            var seen = (localStorage.getItem(LS_NOTICE) === "2");
+
+            var go = function () {
+                if (openDock(url)) {
+                    window.scrollTo({ top: 1, behavior: "smooth" });
+                } else {
+                    window.location.href = url;
+                }
+            };
+
+            if (seen) {
+                go();
+            } else {
+                showNotice(go, url);
+            }
+        });
+    });
+
+    var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+    if (url && url.indexOf("watch?v=") !== -1) {
+        watchLink.hidden = false;
+    }
+
+    if (document.querySelector(".video-part-link")) {
+        watchLink.hidden = true;
+    }
+
+
+
+    if (document.querySelector(".video-part-link")) {
+        watchLink.hidden = true;
+    }
+
+    watchLink.addEventListener("click", function (e) {
+        var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+
+        /* If not a specific watch URL, use normal navigation */
+        if (!extractVideoId(url)) return;
+
+        e.preventDefault();
+
+        var seen = (localStorage.getItem(LS_NOTICE) === "2");
+        var go = function () {
+            if (openDock(url)) {
+                window.scrollTo({ top: 1, behavior: "smooth" });
+            } else {
+                window.location.href = url;
+            }
+        };
+
+        if (seen) {
+            go();
+        } else {
+            showNotice(go, url);
+        }
+    });
+
+    if (videoClose) videoClose.addEventListener("click", function () { closeDock(); });
+    if (videoCollapse) videoCollapse.addEventListener("click", function () { collapseDock(); });
+    if (videoExpand) videoExpand.addEventListener("click", function () { expandDock(); });
+
+    window.addEventListener("resize", function () {
+        updateDockOffset();
+    });
+})();
+</script>
+<script>
+    window.addEventListener("message", function (event) {
+
+            // Only care about messages from YouTube
+            if (!event.origin.includes("youtube")) return;
+
+            console.log("YouTube message:", {
+                        origin: event.origin,
+                        data: event.data
+                    });
+
+    });
+</script>
+<script>
+    (function () {
+          var watchLink = $("watchLink");
+          var listenBtn = $("listenLink");
+          var audioBox = $("audio-player");
+
+          var dock = $("videoDock");
+          var videoBox = document.querySelector("#videoDock .video-dock-player");
+          var videoFrame = $("videoFrame");
+          var videoOpen = $("videoOpen");
+          var nowPlayingText = $("nowPlayingText");
+
+          var audioDockPlayer = $("audioDockPlayer");
+          var audioDockElement = $("audioDockElement");
+          var audioDockSource = $("audioDockSource");
+
+          if (audioDockElement) {
+              audioDockElement.addEventListener("ratechange", syncAudioRateDisplays);
+          }
+
+          function isWatchUrl(url) {
+                  return !!url && url.indexOf("watch?v=") !== -1;
+          }
+
+          // this is not currently used but is available if needed for audio
+          // it will parse a youtube url and get the &t=nnnns value, and
+          // use this value for skipping forward with the audio player.
+          function getStartSeconds(url) {
+                  try {
+                            var parsed = new URL(url);
+                            var t = parsed.searchParams.get("t");
+
+                            if (t) {
+                                      var seconds = parseInt(t, 10);
+                                      if (!isNaN(seconds) && seconds > 0) return seconds;
+                                    }
+                          } catch (ex) {}
+
+                  return 0;
+          }
+
+          function getInlineAudioSource() {
+                  if (!audioBox) return "";
+                  var srcEl = audioBox.querySelector("source");
+                  if (srcEl && srcEl.src) return srcEl.src;
+
+                  var audioEl = audioBox.querySelector("audio");
+                  if (audioEl && audioEl.src) return audioEl.src;
+
+                  return "";
+          }
+
+          function formatTime(s) {
+              s = Math.floor(s);
+              var h = Math.floor(s / 3600);
+              var m = Math.floor((s % 3600) / 60);
+              var sec = s % 60;
+              return h + ":" + (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+          }
+
+          function openAudioDock() {
+              var src = getInlineAudioSource();
+              if (!src || !dock || !audioDockPlayer || !audioDockElement || !audioDockSource) return;
+
+              if (videoFrame) videoFrame.src = "";
+              if (videoBox) videoBox.hidden = true;
+              document.body.classList.remove("video-collapsed");
+
+              if (audioBox) { var inlineAudio = audioBox.querySelector('audio'); if (inlineAudio) inlineAudio.pause(); }
+              audioDockSource.src = src;
+              audioDockElement.load();
+              syncAudioRateDisplays();
+              audioDockElement.addEventListener("loadedmetadata", function playOnce() {
+                  audioDockElement.removeEventListener("loadedmetadata", playOnce);
+                  audioDockElement.play();
+                  var ppBtn = document.getElementById('audioBarPlayPause');
+                  if (ppBtn) ppBtn.textContent = '⏸';
+              });
+
+              audioDockElement.addEventListener("timeupdate", function () {
+                  var np = document.getElementById("nowPlayingText");
+                  if (!np) return;
+                  var cur = audioDockElement.currentTime;
+                  var dur = audioDockElement.duration || 0;
+                  np.textContent = formatTime(cur) + (dur ? " / " + formatTime(dur) : "");
+              });
+
+              audioDockPlayer.hidden = false;
+              dock.hidden = false;
+
+              document.body.classList.add("has-video-dock");
+              document.body.classList.remove("video-collapsed");
+              document.body.classList.add("audio-dock-active");
+
+              var expandBtn = $("videoExpand");
+              var collapseBtn = $("videoCollapse");
+
+              if (expandBtn) expandBtn.hidden = true;
+              if (collapseBtn) collapseBtn.hidden = false;
+
+              if (nowPlayingText) nowPlayingText.textContent = "Now playing: audio";
+
+              if (audioBox) audioBox.hidden = true;
+
+              updateDockOffset();
+          }
+
+          function closeAudioDockIfOpen() {
+                  if (!audioDockPlayer || audioDockPlayer.hidden) return;
+
+                  try {
+                              audioDockElement.pause();
+                              audioDockElement.currentTime = 0;
+                            } catch (ex) {}
+
+                  audioDockSource.src = "";
+                  audioDockElement.load();
+
+                  audioDockPlayer.hidden = true;
+
+                  var ppBtn = document.getElementById('audioBarPlayPause');
+                  if (ppBtn) ppBtn.textContent = '▶';
+
+                  var ppBtn2 = document.getElementById("audioBarPlayPause2");
+                  if (ppBtn2) ppBtn2.textContent = "▶";
+
+                  if (nowPlayingText) nowPlayingText.textContent = "";
+
+                  document.body.classList.remove("audio-dock-active");
+
+                  if (!videoFrame || !videoFrame.src) {
+                              if (dock) dock.hidden = true;
+                              document.body.classList.remove("has-video-dock");
+                              document.body.classList.remove("video-collapsed");
+                            } else {
+                                        if (videoBox) videoBox.hidden = false;
+                                      }
+
+                  updateDockOffset();
+          }
+
+          if (watchLink) {
+                  var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+                  if (!isWatchUrl(url)) {
+                            watchLink.hidden = true;
+                          }
+                }
+
+          if (listenBtn) {
+                  listenBtn.addEventListener("click", function (e) {
+                            e.preventDefault();
+                            openAudioDock();
+                          });
+                }
+
+    })();
+</script>
+<script>
+(function() {
+    var TOKEN = "Never%20understood%20a%20single%20word%20he%20said.";
+    var R2_BASE = "https://gia-audio-gateway.eaisolutions.workers.dev/";
+    var src = document.getElementById('audioSource');
+    if (src) {
+        var r2file = src.getAttribute('data-r2');
+        if (r2file) {
+            src.setAttribute('src', R2_BASE + r2file + '?token=' + TOKEN);
+        }
+    }
+})();
+</script>
+<script>
+(function() {
+    var link = document.getElementById("translateLink");
+    if (!link) return;
+
+    /*
+       v2 deliberately uses a new notice key. That guarantees readers who
+       encountered the earlier test version will see this finished notice once.
+    */
+    var LS_TRANSLATE_NOTICE = "giaTranslateNoticeSeen_v2";
+    var LS_TRANSLATE_LANGUAGE = "giaTranslateLanguage";
+
+    var notice = document.getElementById("translateNotice");
+    var btnContinue = document.getElementById("translateNoticeContinue");
+    var btnCancel = document.getElementById("translateNoticeCancel");
+    var languageSelect = document.getElementById("translateLanguage");
+
+    function normalizeLanguage(language) {
+        language = (language || "").replace("_", "-");
+        var lower = language.toLowerCase();
+
+        if (lower === "zh-cn" || lower === "zh-sg") return "zh-CN";
+        if (lower === "zh-tw" || lower === "zh-hk" || lower === "zh-mo") return "zh-TW";
+
+        language = lower.split("-")[0];
+
+        /* English source page: Spanish is our default translation language. */
+        if (!language || language === "en") return "es";
+
+        return language;
+    }
+
+    function getDefaultLanguage() {
+        var saved = localStorage.getItem(LS_TRANSLATE_LANGUAGE);
+        if (saved) return normalizeLanguage(saved);
+
+        /*
+           For now we intentionally default to Spanish. The first-click dialog
+           lets the reader choose and save something else.
+        */
+        return "es";
+    }
+
+    /*
+       Google's translate proxy host is built from whatever site is serving
+       this page, so GitHub Pages, Render, or any mirror translates its own copy.
+       Google's encoding rule: "-" becomes "--", then "." becomes "-",
+       then ".translate.goog" is appended.
+         fullabull.github.io            -> fullabull-github-io.translate.goog
+         situation-report.onrender.com  -> situation--report-onrender-com.translate.goog
+       If we are already inside the proxy, keep its host as-is.
+    */
+    function translateProxyHost() {
+        var host = window.location.hostname;
+        if (/\.translate\.goog$/i.test(host)) return host;
+        return host.replace(/-/g, "--").replace(/\./g, "-") + ".translate.goog";
+    }
+
+    function buildTranslateUrl(language) {
+        return "https://" + translateProxyHost() +
+            window.location.pathname +
+            "?_x_tr_sl=en&_x_tr_tl=" + encodeURIComponent(language) +
+            "&_x_tr_hl=" + encodeURIComponent(language);
+    }
+
+    function setLinkLanguage(language) {
+        link.href = buildTranslateUrl(language);
+    }
+
+    var language = getDefaultLanguage();
+    setLinkLanguage(language);
+
+    if (languageSelect) {
+        languageSelect.value = language;
+
+        /* If a previously saved language is not in our short list, keep Spanish
+           selected here; Google's translated-page toolbar still offers all languages. */
+        if (!languageSelect.value) languageSelect.value = "es";
+    }
+
+    link.addEventListener("click", function(e) {
+        var seen = (localStorage.getItem(LS_TRANSLATE_NOTICE) === "1");
+
+        if (seen) {
+            language = getDefaultLanguage();
+            setLinkLanguage(language);
+            return;
+        }
+
+        e.preventDefault();
+
+        if (!notice || !btnContinue || !btnCancel || !languageSelect) {
+            window.open(buildTranslateUrl(language), "_blank", "noopener");
+            return;
+        }
+
+        languageSelect.value = getDefaultLanguage();
+        if (!languageSelect.value) languageSelect.value = "es";
+        notice.hidden = false;
+
+        btnContinue.onclick = function() {
+            language = normalizeLanguage(languageSelect.value || "es");
+            localStorage.setItem(LS_TRANSLATE_LANGUAGE, language);
+            localStorage.setItem(LS_TRANSLATE_NOTICE, "1");
+
+            setLinkLanguage(language);
+            notice.hidden = true;
+            window.open(buildTranslateUrl(language), "_blank", "noopener");
+        };
+
+        btnCancel.onclick = function() {
+            notice.hidden = true;
+        };
+    });
+})();
+</script>
+
+</body>
+</html>
