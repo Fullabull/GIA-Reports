@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=2.0">
+    <title>GIA Report 2024-May-03</title>
+    <link href="/GIA-Reports/docs/css/ReportLiveGIA.css" rel="stylesheet">
+    <link rel="icon" href="/GIA-Reports/favicon.ico?v=20260227">
+
+    <!-- GIA++ YouTube Dock (template-only) -->
+    <style>
+        .watch-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 11px 0 6px 0;
+        }
+
+        .watch-link a, .watch-link-btn {
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .yt-notice {
+            position: fixed;
+            inset: 0;
+            z-index: 10051;
+            background: rgba(1,0,0,0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .yt-notice-box {
+            max-width: 761px;
+            width: 100%;
+            background: #112;
+            border: 2px solid #333;
+            border-radius: 11px;
+            padding: 15px;
+        }
+
+        .yt-notice-title {
+            font-size: 19px;
+            margin-bottom: 11px;
+        }
+
+        .yt-notice-body {
+            line-height: 2.4;
+            font-size: 15px;
+        }
+
+        .yt-notice-actions {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 13px;
+        }
+
+        .yt-notice-actions button {
+            padding: 7px 10px;
+        }
+
+        .yt-notice-check {
+            margin-left: auto;
+            font-size: 14px;
+            user-select: none;
+        }
+
+        /* ---- Fixed dock ---- */
+        .video-dock {
+            position: fixed;
+            top: 0px;
+            left: 0px;
+            right: 0px;
+            z-index: 10001;
+            background: #1f0f0f;
+            border-bottom: 2px solid #333;
+        }
+
+        .video-dock-inner {
+            max-width: 1101px;
+            margin: 0 auto;
+        }
+
+        .video-dock-bar {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            padding: 9px 10px;
+        }
+
+        .video-dock-bar button {
+            padding: 5px 8px;
+        }
+
+        .video-dock-nowplaying {
+            margin-left: auto;
+            opacity: 0.9;               /* was 1.9 (invalid) */
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        /* Player area: container owns sizing + aspect ratio */
+        .video-dock-player {
+            padding: 9px 10px 10px 10px;
+
+            width: 100%;
+            max-width: 960px;           /* default; your v* classes override this */
+            margin: 0 auto;
+
+            aspect-ratio: 16 / 9;
+            background: #000;           /* hides any letterboxing cleanly */
+        }
+
+        /* Iframe always fills the player box */
+        .video-dock-player iframe {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border: 0;                  /* border: 1; was invalid */
+        }
+
+        /* Video sizing classes (controlled by Video- / Video+) */
+        /* Apply these to .video-dock-player (NOT the iframe) */
+        .video-dock-player.vmicro { max-width: 160px; }
+        .video-dock-player.vtiny  { max-width: 240px; }  /* default */
+        .video-dock-player.vmini  { max-width: 360px; }
+        .video-dock-player.vsmall { max-width: 540px; }
+        .video-dock-player.vmed   { max-width: 760px; }
+        .video-dock-player.vlarge { max-width: 980px; }
+        .video-dock-player.vhuge  { max-width: 1200px; }
+
+        .yt-inline-note {
+            margin-top: 9px;
+            font-size: 13px;
+            line-height: 2.35;
+            opacity: 0.9;
+        }
+
+        .yt-powered {
+            margin-top: 7px;
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        /* NOTE: Removed hardcoded #content padding-top values (421px/57px).
+           We now calculate offsets dynamically in JS (updateDockOffset). */
+
+        body.video-collapsed .video-dock-player {
+            display: none;
+        }
+
+        body.video-collapsed #audioDockPlayer {
+            display: none;
+        }
+
+        body.audio-dock-active #increaseVideo,
+        body.audio-dock-active #decreaseVideo {
+            display: none !important;
+        }
+
+        body.video-collapsed #increaseVideo,
+        body.video-collapsed #decreaseVideo {
+            display: none !important;
+        }
+
+        body.video-collapsed .video-dock-player {
+            display: none;
+        }
+        body.video-collapsed #audioDockPlayer {
+            display: none;
+        }
+        body.audio-dock-active #increaseVideo,
+        body.audio-dock-active #decreaseVideo {
+            display: none !important;
+        }
+        body.video-collapsed #increaseVideo,
+        body.video-collapsed #decreaseVideo {
+            display: none !important;
+        }
+
+        /* audio active: show play/pause and time */
+        body.audio-dock-active #audioBarPlayPause {
+            display: inline-block !important;
+        }
+        body.audio-dock-active #nowPlayingText {
+            display: inline-block;
+        }
+
+        #audioBarPlayPause2 {
+            background: #3b82f6;
+            color: white;
+            min-width: 44px;
+        }
+
+        #audioBarPlayPause2:hover {
+            background: #1d4ed8;
+        }
+
+        /* collapsed + audio: hide UNN, show controls on desktop */
+        body.video-collapsed.audio-dock-active #videoOpen {
+            display: none !important;
+        }
+
+        body.audio-dock-active:not(.video-collapsed) #audioBarRightControls {
+            display: none !important;
+        }
+
+        body.video-collapsed.audio-dock-active #audioBarControls {
+          display: inline-flex !important;
+          flex: 1;
+          justify-content: center;
+        }
+
+        /* collapsed + audio + mobile: hide controls, keep just play/pause and time */
+        @media (max-width: 480px) {
+            body.video-collapsed.audio-dock-active #audioBarControls {
+                display: none !important;
+            }
+
+            /* Body YouTube embeds: 35% is too small on phones. */
+            .transcript .yt-wrap.small-image {
+                width: 90% !important;
+            }
+        }
+
+        [hidden] { display: none !important; }
+
+        :root { --hdr-offset: 71px; --hdr-last: 70px; }
+        /* 20260225 When jumping to a timestamp (#...), keep it below the fixed header/dock */
+        body.has-video-dock .transcript :target { scroll-margin-top: calc(var(--hdr-offset) + 24px); }
+    </style>
+</head>
+<body>
+
+<header id="normalHeader">
+    <div class="parent">
+        <div class="left">
+            <div>
+                <button class="header-btn" onclick="window.location.href='index.html'">Home&nbsp;&nbsp;</button>
+                <button class="header-btn" onclick="toggleColors()">Colors</button>
+            </div>
+
+            <!-- 2nd row: image controls (flush-left under Back/Colors) -->
+            <div>
+                <button class="header-btn" id="decreaseImage">Img&nbsp;-</button>
+                <button class="header-btn" id="increaseImage">Img+</button>
+                <button class="header-btn" id="printButton">Print</button>
+            </div>
+        </div>
+
+        <div class="center">
+            <h4>2024-May-03 World Situation Report</h4>
+        </div>
+
+        <div class="right">
+            <div class="font-size-controls">
+                <button class="header-btn" id="increaseFont">&nbsp;Font+</button>
+                <button class="header-btn" id="decreaseFont">&nbsp;Font&nbsp;-</button>
+                <button class="header-btn" id="resetFont">Reset&nbsp;</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="content" id="content" oncontextmenu="return true;">
+
+    <h3 style="text-align: center;">
+        Global Intelligence Agency (GIA)
+        <br>World Situation Report
+        <br>2024-May-03
+    </h3>
+
+    <h5 class="text-center">From the Office of the Guardian</h5>
+
+    <div class="watch-row">
+
+        <a href="#" class="watch-link-btn" id="listenLink">Listen</a>
+
+        <a href="https://youtube.com/watch?v=KyzaymrsmG4&amp;t=2229s"
+           class="watch-link-btn"
+           id="watchLink"
+           data-video-url="https://youtube.com/watch?v=KyzaymrsmG4&amp;t=2229s"
+           target="_blank"
+           rel="noopener"
+           hidden>
+            Watch
+        </a>
+
+        
+
+        <a href="#"
+           class="watch-link-btn"
+           id="translateLink"
+           target="_blank"
+           rel="noopener"
+           title="Translate this report with Google Translate">
+            Translate
+        </a>
+
+    </div>
+
+    <div id="audio-player" class="audio-block" hidden style="margin: 10px 0 0 0; text-align: center;">
+  <audio controls preload="none" style="width: min(960px, 100%);">
+    <source id="audioSource" data-r2="20240503_WSR-Report.m4a" src="" type="audio/mp4">
+    Your browser does not support the audio element.
+  </audio>
+</div>
+
+
+    <hr>
+
+    <h3>Summary</h3>
+
+    <div class="summary">
+        Kim opens the May 3, 2024 report with C.A.R.E., whose algorithms are nearly finished. They set how money is paid out for each type of project, build in contingency funds, and cover physical, material, and monetary security, since supplying bad materials is an old way to sabotage projects. New banking rules will be enforced electronically, whatever laws governments pass. Kim points to a 2013 US law that lets a person&#x27;s account be shut down as a &quot;risk&quot; with no reason given. The same tools can keep governments from receiving money from outside sources, such as the Silent Circle or new Chinese bonds.<br>
+<br>
+Next comes the New Deal. Kim has paid hundreds of trillions of dollars into banks and governments worldwide, including gold and bonds assigned in 2012 and transfers to every government in 2018, and has never received the agreed 2% fee. Governments are broke, so before talks can resume, they must pay the outstanding 2% fee in goods or services. China has oil, gas, rare-earth minerals, computer chips, and steel. The United States has vehicles seized by the DEA, foreclosed Ginnie Mae properties, ships, FEMA equipment, and abandoned military bases. Banks, corporations, and BlackRock have assets to offer too. Any new work must be paid for up front, and anyone who calls the local people in Durango for help must pay them as well. The goods will go to C.A.R.E. projects, and properties could become homeless shelters, halfway homes, or local shops. The 10% once offered to those who refused to work with Kim will go into a worldwide security fund for projects.<br>
+<br>
+Meanwhile, operatives are waiting on a call about a big payday. They expected Adam AI to restore the system within three days of Kim cutting off energy to Omega and Kronos. It failed to kick in as expected. Some SSP operatives took markers from the Raymond Reddington crew: agreements to complete a task with their lives at stake. The contracts to eliminate the people who keep making promises and not delivering have already been paid for, but not by Kim&#x27;s team. Meanwhile, callers are still trying to recruit someone close to Kim to act as her handler. They told Tom Melville, Kim&#x27;s go-between with the operatives, that they would transfer money into his account. If he could get Kim to clear the transfer, they would pay him.<br>
+<br>
+Kim gives an update on the Faraday cage, finished earlier in the week. The shield keeps energy from being drawn out of Earth and the Alphaverse and cuts off what remains of Omega and Kronos. There is very little outside interference now, and most of the work has been removing old systems left inside. These included a trust that held Earth for its six former owners, trusts over the life forms that generate energy, and a holding tank for energy. Standing orders meant to release money for disasters produced only unusable numbers on a screen and could still block funds from moving through the system. The Omegaverse is dying, like an organ cut off from its blood supply. Vortexes opened in the Orion Nebula, the Rigel star system, and Bukavu in the Congo to try to save it, but all of them closed, and no energy left the planet.<br>
+<br>
+Kim expects the Raymond Reddington crew to change course and follow through on what they said they would do. She leaves the rest for listeners to piece together.
+    </div>
+    <br>
+
+    <hr>
+
+    <h3>Table of Contents</h3>
+    <div class="toc">
+    <ul>
+        <li><a href="#t-003749">00:37:49 - C.A.R.E. algorithms nearly finished.</a></li>
+<li><a href="#t-003945">00:39:45 - Project security, and how bad materials sabotage a build.</a></li>
+<li><a href="#t-004223">00:42:23 - New banking rules that ignore government laws.</a></li>
+<li><a href="#t-004347">00:43:47 - &quot;You&#x27;re a risk&quot;</a></li>
+<li><a href="#t-004542">00:45:42 - Stolen project funds and the 2% nobody ever paid.</a></li>
+<li><a href="#t-004909">00:49:09 - The New Deal.</a></li>
+<li><a href="#t-005054">00:50:54 - China&#x27;s bill</a></li>
+<li><a href="#t-005219">00:52:19 - One DEA car per hour, delivered to Durango.</a></li>
+<li><a href="#t-005350">00:53:50 - Ginnie Mae&#x27;s foreclosed homes.</a></li>
+<li><a href="#t-005540">00:55:40 - Submarines, ships, and FEMA&#x27;s equipment.</a></li>
+<li><a href="#t-005720">00:57:20 - Cutting governments off from third-party money.</a></li>
+<li><a href="#t-005824">00:58:24 - The operatives&#x27; 10% becomes a worldwide security fund.</a></li>
+<li><a href="#t-010405">01:04:05 - The operatives&#x27; big payday call.</a></li>
+<li><a href="#t-010455">01:04:55 - Markers signed in blood.</a></li>
+<li><a href="#t-010558">01:05:58 - A hit list, already paid for.</a></li>
+<li><a href="#t-010900">01:09:00 - &quot;We&#x27;ll pay you, Tom&quot;</a></li>
+<li><a href="#t-011222">01:12:22 - Faraday cage update.</a></li>
+<li><a href="#t-011325">01:13:25 - Earth was held in a trust.</a></li>
+<li><a href="#t-011533">01:15:33 - The Omegaverse is dying.</a></li>
+<li><a href="#t-011631">01:16:31 - Vortexes in Orion, Rigel, and the Congo.</a></li>
+<li><a href="#t-012030">01:20:30 - The Reddingtons change direction.</a></li>
+    </ul>
+    </div>
+
+    <hr>
+
+    
+
+    <h3>Transcript</h3>
+    <div class="transcript">
+        <div class="line">2024-MAY-03 World Situation Report</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003711">00:37:11</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[Teaser]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">And now the World Situation Report with Kimberly Goguen from the Office of the Guardian. The &quot;New Deal&quot; has been laid on the table, as governments and banks go bankrupt worldwide. Find out what we expect from them, in order to engage. The C.A.R.E. organization algorithms are being implemented in order to create greater security and a more interdependent world. Plus an update on the current state of affairs as the fight between the Elite and operatives worldwide continues.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003749">00:37:49</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Now here&#x27;s Kimberly Goguen with the Office of the Guardian. Hello, Kim!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well, Happy Friday!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Happy Friday. How are things going?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It&#x27;s not going too bad on our side of it. We&#x27;re making a lot of progress as far as moving on by ourselves. Our C.A.R.E. algorithms are just about finished. We&#x27;ve installed some new operating systems for C.A.R.E. and C.A.R.E. projects and C.A.R.E. programs. So we&#x27;ve been working on that. Kind of installing a cross-reference to the Hall of Records, and those types of things.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003833">00:38:33</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So there&#x27;s a lot of operating systems involved with C.A.R.E., moving on in the future. And then of course there&#x27;s some oversight stuff too, as far as monetary disbursement, what type of disbursement per type of project. You know, not all projects will have everything disbursed all up front. Those kinds of things. And then of course there&#x27;s a little bit of oversight stuff, too. We&#x27;ve built in contingency funds.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003906">00:39:06</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Contingency funds are for... for example, if you have a construction project that you&#x27;re doing. Say, you&#x27;re building a hotel. You usually build in at least 10 or 15% for what we call contingencies. As an example, your normal supplier is out of nails. And you need to buy it from a different supplier and it&#x27;s going to be more expensive. Or, there&#x27;s rain, or a storm, or something. And some things are destroyed in that storm and then you have to replace them. So these are the things that you would use a contingency fund for - things you can&#x27;t account for.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003945">00:39:45</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Also, security funding for projects, because most all of our projects, at least in the interim, are going to need security. That&#x27;s physical boots on the ground. Security also accounts for things like material integrity. So if you source materials, maybe it&#x27;s steel for example. We need to make sure that the specifications are correct for the usage of that steel. And even though we order those specific specifications, that doesn&#x27;t necessarily mean that&#x27;s what you will always get from the steel manufacturer. And it&#x27;s a way to sabotage projects - something that they&#x27;ve done for years. So we need to make sure that we are not getting, if we&#x27;re ordering say, rosemary essential oil extract, or something that we&#x27;re using to replace antibiotics, or an antifungal or something - that, if we are not distilling it ourselves, the integrity of where it&#x27;s coming from - lab reports, that kind of thing - to make sure we&#x27;re getting the highest quality materials of any sort, for the Research and Development Center.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004109">00:41:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It&#x27;s kind of like the world of supplements too. Like when you go online, you have no idea which brand to buy. You have no idea how many milligrams you need. They just say that &quot;this is good for that.&quot; But it&#x27;s all about the quality of the materials, that kind of stuff - you know, of what you&#x27;re getting - [that determines] whether or not it actually works. So, one brand may work for you, and another brand may not. And, it can be quite confusing. So, it&#x27;s going to be the same way for our project owners. And our Health and Wellness people. We need to make sure that we are sourcing good quality, so that&#x27;s part of security as well.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004152">00:41:52</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So we&#x27;re building in all of these algorithms so that when a project is submitted, we account for all of these things to ensure that C.A.R.E. is doing the utmost best work possible with the resources that we have. So, that&#x27;s what I&#x27;ve been working on predominantly as a way to move forward. Not really counting on governments or Deep State people. So that we can get funds out as quickly as possible to everyone, and keep them safe.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004223">00:42:23</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Also involved in that is some new banking algorithms - new rules to the banking system. Because we need to ensure - even though perhaps, like, say the government will not pass a law saying you cannot take money from a civilian&#x27;s account if there&#x27;s no probable cause. Or, maybe they pass a law that says we don&#x27;t need probable cause to seize funds from a person or a company. And our algorithm - regardless of what they say - will ignore them, and enforce it electronically, so it&#x27;s not possible. See what I&#x27;m saying?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004305">00:43:05</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So we&#x27;re having to build in our own security mechanisms right now, because we currently have no external security to ensure our success. So, I took a look at the way that, for example, Global Headquarters, which we&#x27;ve talked about, and their security contracts that are all expired now for the Order of the Black Sun, for global security. But I figured out, well, security equals control, which we&#x27;ve talked about quite a bit. And it&#x27;s not that I&#x27;m trying to control you, the people - I&#x27;m trying to control THEM, from interfering with you.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004347">00:43:47</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, the best way that I can do that is to build it in electronically, and then use the Key Intelligence and Military System for physical security, to the best of our ability. So I&#x27;m building in all those little caveats there, and all those algorithms take time. Because you have to think about everything: from material security, to physical security, to monetary security. And we&#x27;re building our own rules-based system and disregarding government laws, totally. So they can get on TV and talk about what they want to do, but it&#x27;ll be impossible for them to enforce what they&#x27;d like to do. In 2013, in the US, as an example, they did pass a law that they can shut down your account because they consider you a risk. And they do not have to define why you are a risk.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Gosh! What a mess.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004449">00:44:49</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: At all. You could never have bounced a check, or a payment, or anything like that and they can still just say, &quot;Well, Sunny you&#x27;re a risk.&quot; And shut your accounts down.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: And that is a US law?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: That is a US law.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: It wouldn&#x27;t be hard for another country to pass the same thing, if that were successful. So, yeah. Starts here, goes everywhere.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004515">00:45:15</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Exactly. So if they were successful in blocking a project of C.A.R.E. in that way, they will not be successful in blocking a project of C.A.R.E. anymore, in that way. So. You&#x27;ve got to take a look at all the details, all the ways that I&#x27;ve been affected in the past. All the things that people have done in the past to steal money from us and those types of things. </div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004542">00:45:42</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Which brings us to &quot;stealing money from us.&quot; And by &quot;us&quot; I mainly mean me. So I&#x27;ve been doing this for quite a while. I had been releasing funds on a pull-transaction basis, which means that a bank actually goes in, I give them an access code and a data code, they log in, and they actually pull the funds directly into the bank from Alpha. That system went defunct in 2018, but - the very beginning of 2018 - but, for a time, I had pulled funds in for projects this way. All of which was pretty much stolen. And at the time Marduk was involved in a lot of that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004634">00:46:34</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Then I figured out how to push funds out. And it was basically purpose driven. You know, I could fund governments - I got that part down. And then it&#x27;s just been a struggle to get it directly to you. So, I had to try to figure out how to be more independent on our own over here. And C.A.R.E. is now being designed to do that. But in the past, they were supposed to pay me 2% - which was the fee that we had set - for transferring of funds for budgets, or for paying off debt to China, or all the other things we did during all the different administrations, Obama included. We did a lot of things during the Obama administration, as well as Trump.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004721">00:47:21</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, never once, have they ever paid us a dime. And this is important because I gave a new proposal today.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004732">00:47:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Next. When the Chinese gave RMB, or Chinese currency, or Chinese yuan bonds, to all of the treasuries worldwide, they got what&#x27;s called a haircut. And if you are unfamiliar with the term &quot;haircut&quot;, it means that, if the bond face value was, say, 100 million dollars - which they were much more than that - they would give 20% of the credit line they issued against it to the Chinese, and retain 80% for say, government budget. But, they actually paid the Chinese Deep State. 20% or 15%, or whatever it was. But, not us. So it&#x27;s always &quot;not us.&quot; But yet they call us constantly - asking for money, telling us they&#x27;ll be ready on a day ending in Y. So everybody that has lent money to governments... and in the beginning - in 2018, in March of 2018 - we gave money to every government in the world.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004841">00:48:41</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, if you go all the way back to 2012, I had actually - and I&#x27;m going to say &quot;I&quot;, because I had given money in 2018. I transferred it out. I did the first push transactions out of Alpha - ever - in 2018. I also went and assigned all of that gold, and all of those bonds to governments, back in 2012. And, do you know how much money they have given us?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: [Holds up her hand in the shape of the number zero.]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004909">00:49:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: That&#x27;s right! The big fat zero! Empty. Null. Void. Zippo. Nothing. No thing. But yet they keep calling, saying they need money. So in order to avoid this untenuous [untenable] situation - and this not only goes for me personally - we also have another situation, where political operatives are not getting any money from their people as well. The governments are not getting paid; the local people here that came up with a plan to fix the United States government, also did not get paid to do so - even though they were told they would. So here is the New Great Deal. I feel like I should have yellow hair and orange skin when I say that. But the New Deal.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005004">00:50:04</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Okay. Since we have officially - over the last decade and some change - paid out a tremendous amount of money into the banking system and into governments worldwide, to the tune of hundreds of trillions of dollars. That&#x27;s a fact. Here&#x27;s our contingency: If you would like to do business with us, I understand you&#x27;re broke, and I understand you cannot pay us in cash. Okay? I get that. Because you need cash from me in order to function. However, you have stuff. You have LOTS of stuff that is government owned, worldwide. Now, depending on each type of government, that stuff could be different.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005054">00:50:54</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: As an example, in China the government owns more than 50% of every single large corporation in the country. Therefore, you have stuff you can give me to pay me back, for my little 2% that I asked for when I sent you all that money, China! You have things like, free oil, free gas, free rare-earth minerals, free computer chips. Free... lots of free stuff that you can give me! That I want, for C.A.R.E. Okay? And I want it for free. Because you owe me money. If you would like to engage in a conversation with me, you must pay me back. You can pay me back in goods and services, and you can pay me back with a lot of stuff that you have. Because you have stuff. And I want stuff.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005148">00:51:48</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, I don&#x27;t want your fentanyl or your pharmaceuticals, or any of the other crap that you have. But I want other stuff. So if you want to sit down at the table, and talk about a continuance of government in China - you will bring me stuff. Which I will then give to all of those participating in C.A.R.E., which will make your projects a whole lot richer, a whole lot faster, and a whole lot more profitable, won&#x27;t it? You could get free steel. Free rare-earth minerals. Hmm... Okay.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005219">00:52:19</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Next. I understand things are different here in the United States, and the government pretty much doesn&#x27;t own corporations like that. They give money away for free (to get political favors) to large corporations. But that&#x27;s not entirely true, Government of the United States. You have the DEA - which seizes thousands if not millions of vehicles per annum from drug dealers all over the country. Therefore, does anybody on this call need a free car? Anybody need a new car? I&#x27;ll bet you do, don&#x27;t you? And I know I need a new car. And I&#x27;m sure the locals here wouldn&#x27;t be unhappy if they got a new car to engage in a 5-minute conversation. So, for every hour you talk to these people locally - you pick up the phone, you call them, and you do their head in constantly, asking for ridiculous things - you will deliver a car to Durango, Colorado, to the person that you&#x27;re speaking to. One per hour, for every minute that you&#x27;re talking to them. And I know you have the inventory.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005324">00:53:24</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Matter of fact, you even have a sexy cigarette boat that I would have my eyes on. Do you know what a cigarette boat is, Sunny?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: No, I don&#x27;t! [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It&#x27;s one of the fastest speedboats in the world and they are so much fun! So for when I get that vacation, I&#x27;d like to have one of those. I know you have at least four or five in your inventory, because I&#x27;ve checked your DEA inventory. So I know whatcha got.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005350">00:53:50</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Next. We have something called VA Mortgage Lending programs. Veterans mortgage lending programs. And they are run - and we also have HUD - and most of those are run through a program called Ginnie Mae. And Ginnie Mae has, over the course of the last few years, due to our situation that was created for us - and we know what that situation was, you know, we get locked down, we get out again - and you have repossessed an enormous amount, or foreclosed on an enormous amount of homes around the country, haven&#x27;t you? Also commercial buildings, for companies that went out of business. And you have an enormous REO or real-estate-owned property list, for Ginnie Mae. Which is a government program. So I would like that, too.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005449">00:54:49</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: You can pay me in that. You can pay me in properties all around the country, which I can then share with C.A.R.E. We can make homeless shelters, we can make halfway homes for recovering addicts, we can get people off the streets, we can do lots of things with those things. We can convert them into bakeries or local shops or whatever it is you want to do. Plus there&#x27;s commercial properties in there, too. So, you know what? We would be more than happy to take your real-estate-owned portfolio, government people. And that goes for the people - when you decide to pick up the phone and call these people here locally and ask them to help you get funding for the government or force me to give money to the government - you will also pay them. In some kind of thing that they want.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005540">00:55:40</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Next. It&#x27;s my understanding that you have some submarines. Maybe there&#x27;s someone in our group here that has a project that would benefit from the usage of a submarine. We might like that! I know you have enormous amounts of ships. You&#x27;ve got Coast Guard ships. You&#x27;ve got all kinds of stuff we could use for fishing or feeding people or something else. But you are going to pay us. Or we are not going to talk to you.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005606">00:56:06</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So you&#x27;ve got inventory. Even in democratic countries, you have inventory that WE WANT! You have fireproof planes that can fly into natural disaster areas so that we can put out fires - because FEMA has no possibility of helping us whatsoever in the event of a natural disaster. So we can just take all of FEMA&#x27;s equipment. I mean, we don&#x27;t mind, it&#x27;s fine, if you can&#x27;t pay us in cash for our 2%. And calculate it out, folks, because that is a pretty high number. It&#x27;s to the tune of at least, I&#x27;d say somewhere between two to four million [See NOTE below] dollars. Maybe up to five, if you go worldwide, of money that we&#x27;ve paid out. So, that&#x27;s just our 2% fee. So we would like that in equipment from all of you. So if you are from the British government or the Zimbabwean government, or whoever, and you&#x27;d like to call us and you would like something from me - I want something from you. You will pay us back for that money.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">[NOTE: Kim says &quot;million&quot; here, while at timestamp 00:50:04 above, she puts the total paid out at &quot;hundreds of trillions of dollars.&quot; A 2% fee on $100 trillion alone would be $2 trillion. And below, at timestamp 01:01:13, she refers to &quot;trillions of dollars&quot; when discussing the vehicles.]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005720">00:57:20</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now. The next little caveat and fun little game that we&#x27;ve been installing, due to this C.A.R.E. algorithm, can also prevent governments from receiving money from third-party sources anywhere in the world. Because, you know what? Security equals control now, doesn&#x27;t it?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: So what would an example of that be, Kim?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, let&#x27;s just say that the Silent Circle decided to give money to the US government for continuance of government. Or China comes out with a plan to issue more bonds to the Treasury Department. I can lock you down. I am your new Global Headquarters - not only for financial purposes, but also for telecommunications. For military systems. And other things I&#x27;m sure you would love to have. But since none of them would like to work with us, I have created it all by myself. But I can manage from the comfort of my living room. Isn&#x27;t that amazing?!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: It really is!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005824">00:58:24</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Like I said, I got tired of waiting for people. But I have to let it get so far before I can actually announce something like that publicly. But now they are seeing it, they&#x27;re seeing it bleed out. So are we going to continue to allow financial scams, fake currencies, the Hostess Twinkie to be the national currency of the Banana Republic? No. Nope. No, we&#x27;re not. And since these people have refused to work for us - even if we offer them the 10% that they asked for - we might as well just retain it (the 10%) in security fees for C.A.R.E. projects, so it doesn&#x27;t fall on the project owners&#x27; shoulders. So there will be a worldwide security fund now for that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005919">00:59:19</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So we have just gotten a lot harder and a lot smarter. Because we are tired of dealing with this game, of people calling people and wasting their time, their brain space, their creativity, their knowledge base, their wisdom base, and their ability to function! You are just wasting their time. They have families, they have jobs. I&#x27;m sure they would rather take an underwater basket weaving class than take your call - I know I would. So now you are going to pay us. You have stuff - we want stuff. We like stuff. I am sure the US military has lots of building materials too. And I know that they have a 10-year reserve in oil and gas. That they got for free. Due to sanctions. And I know you also have industrial-grade diamonds that I could use as well. Those things are used for laser projects and all kinds of things. Oh yeah, yeah - you&#x27;ve got stuff. You&#x27;ve got abandoned military bases that nobody has used in years - on US soil. There&#x27;s stuff - I can use some stuff. Why not? You donated one to Elon Musk, and he didn&#x27;t give you any money. So, hey, I want stuff - I&#x27;m open for business - give me your stuff. Yep. What do you think, Sunny? Would you like a new car? We need UNN vehicles, with our logo on the sides.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010113">01:01:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yes. Yes! And planes, we&#x27;d like to fly around and do stories! (Laughing) Like visit you guys!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Trillions of dollars could get you a lot of DEA-seized vehicles, can&#x27;t it? Sure can. Yes it can. Maybe we can even get some cool, like, MP vehicles or something like that. We can give them out to our Field Messengers and let them go on site!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: That&#x27;s what I&#x27;m saying! Yeah!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010137">01:01:37</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: That&#x27;s right. Make them look official. So, yeah. And if corporations - their corporations - would like money, or their banks would like money. Oh, you&#x27;ve got stuff too: you&#x27;ve got real-estate-owned properties, repossessed cars, you&#x27;ve got all kinds of stuff. You repossess stuff every single day, for non-payment - more so in the last three years than you ever have.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010204">01:02:04</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Manufacturing equipment; they&#x27;ve got stuff. You need liquidity, I need stuff. Same thing that goes for BlackRock - you&#x27;ve got stuff too. They&#x27;ve got commodities. They&#x27;ve got all kinds of contracts for commodities, and black market commodities and all that kind of stuff. You&#x27;ve got stuff, too. You need liquidity - I need stuff. Why don&#x27;t you get it from all those corporate donors, government people? Get me stuff.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010236">01:02:36</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But you owe us trillions of dollars, so before anybody picks up the phone to talk to you, I highly suggest you get your stuff. Because I can tell you, during my time with a local person - that was my alleged handler, that is no longer here anymore - I definitely paid out enough during that time. And I&#x27;m not saying all local people are created equal or anything like that, but there&#x27;s a certain percentage of that 2%, that needs to be offered. On the table. Get yourself some stuff, guys. And ladies.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010323">01:03:23</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, that is the only way I can prevent us - other than getting a 900 number, if they still do those, and charging by the minute, for stupid conversations. &quot;If you&#x27;d like to have a stupid conversation, press one. If you&#x27;d like to whine, moan and complain, press two. If you&#x27;d like to engage me as Kimberly&#x27;s new handler, press three.&quot; [Both laughing] &quot;And stay on the line - a representative won&#x27;t be with you shortly.&quot;</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: We&#x27;ll never answer the phone! [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But stay on [the line] as long as possible, at $2.99 a minute! [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010405">01:04:05</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So that&#x27;s kind of where we&#x27;re at with that. As far as the Raymond Reddingtons of the world, the cartels of the world, and the operatives of the world - at the time of this recording - and I tried to wait a little bit to get the information for you as to what was going to happen. But there was a call scheduled for 1:00 p.m. Eastern Standard Time, in which the operatives were supposed to get information about their big payday that was due to happen today. That was based on a system restore (they thought) that would kick in - remember Adam AI? And it&#x27;s going to kick in within three days of me cutting off the energy supply to Omega and Kronos. To fade out any remaining operating systems on that side.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010455">01:04:55</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: When the system didn&#x27;t kick in as expected yesterday, they started to panic a little bit. Now, it&#x27;s come to my attention that some of the SSP operatives - that wanted to own all of the operatives and the Deep State under their umbrella - some of them did take markers (as I understand it) from the Raymond Reddington crew. Not all, but some. While they were busy Bible humping, they were busy thumb humping as well - onto a marker, and signing it with blood - because that&#x27;s how markers work.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010534">01:05:34</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: For those of you that don&#x27;t know what a marker is and you&#x27;re following this: a marker is when you agree to do something, and you&#x27;re willing to bet your life on it. If you fail, then they will come after you. That&#x27;s kind of how it works. And either you will end your life, or they will end your life - or you will die trying to complete said task. That&#x27;s what a marker is.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010558">01:05:58</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So everybody is sitting on the phone waiting, at this moment in time - still waiting, as far as I know. I haven&#x27;t seen anybody come to the meeting, yet. To talk about the next biblical story or other crazy tale, because they don&#x27;t have any money. And they&#x27;re not coming with money and contracts - that I can guarantee you.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So we&#x27;ll see what happens. I do know that there has been a budget put forth - and I won&#x27;t say to who per se - but there has been a budget that has been put forth for the specific people that are making the promises and not delivering. And what I mean by a budget has been put forth: they are not getting any money - no no no no no - the contracts to which the budget has been put forth for is actually the elimination of these people.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010658">01:06:58</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Oh! It&#x27;s like a hit list.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yes, there is a hit list budget. And it&#x27;s been paid. There is money there.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Oh, okay.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yep. Yep. So there are contracts available, for those of you that are watching this that might like to take said contract [hearty giggle]. Mhmm. It&#x27;s not put up by us.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: No, I know.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010725">01:07:25</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I&#x27;m just on the outside looking in. But if there&#x27;s going to be any hope of people moving forward to do things, it&#x27;s got to happen. So, I won&#x27;t know, unfortunately, until later on this afternoon if they postponed this call - you know, they get on, they send somebody on and say &quot;It&#x27;s been rescheduled for three o&#x27;clock Eastern,&quot; or something like that, which happens all the time. Or, they just don&#x27;t show up. Or, they show up and give some crazy story. So, new moon, full moon, just wait - it&#x27;s a super special Full Moon or New Moon on the 7th - they&#x27;ve been talking about trying to do that too. But the natives are pretty restless out there, so I don&#x27;t know how many people are going to wait for anything they have to say anymore. So we&#x27;ll see.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010820">01:08:20</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Unfortunately, I won&#x27;t be able to report that &#x27;til Monday when I talk to you because it&#x27;s playing out right now, in real time. But it does look like they are very serious about these contracts. So this could be a positive for us, you know, with less of them and more of us, positive movement for us in the C.A.R.E. sector. Making sure that we&#x27;ve accounted for every detail, at least to the best of our ability, so that we can move forward on our own, without an operative, without anybody if need be. Because at this moment we&#x27;re not talking to anybody and nobody&#x27;s talking to us.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010900">01:09:00</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well, they are - I shouldn&#x27;t say that - they are calling people in my peripheral, looking for a handler to do something. There&#x27;s been calls about, &quot;Hey! We&#x27;re going to transfer money into your account, buddy.&quot; This was for Tom Melville - you all know who Tom is. And &quot;All you need to do is give Kim a call and ask her to clear it for you. We&#x27;ll pay you!&quot; And I&#x27;m like, &quot;&#x27;We&#x27;ll pay you, Tom.&#x27; You know what that means to me? Absolutely not a gosh darn thing!&quot; Because &quot;We&#x27;ll pay you!&quot;... Every single time you went into Manhattan and went into the Treasury Department, over and over and over again. And met with the Federal Reserve, over and over and over again. And all those meetings on the New Jersey military base, over and over and over again.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010954">01:09:54</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So now we&#x27;ve sweetened the deal. I have told Tom, and informed Tom, if you would like us to do something for you, then you need to pay us. We expect to have a foreclosed property or something in the amount that you would have normally paid us - up front - to do something for you. Because payment on the come now, sorry - your word is absolutely no good. Like, noooo credibility whatsoever.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011023">01:10:23</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So you&#x27;re going to go into your coffers, and maybe you pull up off Staten Island with a submarine titled in the name of Tom Melville - I don&#x27;t know what you got planned. But you will do something before we go to other meetings, have conversations, do this ridiculous &quot;I want to be a handler&quot; thing. Other people I talk to, too - you know who you are if you&#x27;re listening to this. Those people should be doing the same thing. Oh, ridiculous conversation! Where&#x27;s my Bentley?! Where&#x27;s my Porsche Cayenne?! Because you know these drug dealers, they don&#x27;t drive 1997 Hondas or anything [both laughing] - they are driving in style! When they seize a property, it&#x27;s like an island in the Bahamas. Hey, I could use an island in the Bahamas, how about you, Sunny? That sounds nice.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011111">01:11:11</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Heck yeah, let&#x27;s do that.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Probably get a nice big house on it, the whole thing. Just as long as it&#x27;s not the Epstein Island property. But I&#x27;m good with any other one you know?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011124">01:11:24</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So that is pretty much where we&#x27;re at. It&#x27;s kind of a short World Situation Report, but everything else is kind of like hanging in the air right now, you know, that I stopped listening to, to come here. But hopefully it won&#x27;t take us much longer to finish the algorithms for C.A.R.E. To ensure security for you. I don&#x27;t care about banks or anybody else - unless they want to give me bank stuff! And I don&#x27;t want bonds, I don&#x27;t want papers, I don&#x27;t care about that. I want something I can drive and live in, give to homeless people, do something.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011203">01:12:03</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Is there any update, Kim? The last time we spoke, there was a Faraday cage - I hate using the word cage that sounds horrible - but you were talking about that, I think, in our last report. Is there an update with that? Because I think it was going to take some time in order to phase out some of the negative...</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011222">01:12:22</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yes, so the last bit of it was put in on... we did part of it on Monday morning, and part of it on Tuesday. So that brought us to yesterday, and also today. We are seeing very little external interference with [what is] inside the system. The only thing that I found - because remember I said we had to make sure there&#x27;s nothing inside there that could feed it? So it&#x27;s not really an external system issue at this moment. There were a few operating systems and rules-based systems that were in there, that we spent most of the day yesterday removing, and part of this morning, while we&#x27;re installing C.A.R.E.&#x27;s to take its place.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011303">01:13:03</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So if there was like a Black Sun security system, for example, for &quot;Save the Red Ants&quot; - I mean, they went down pretty deep, trust me - we are now going to be responsible for saving the red ants, and their security on this planet. [Laughing] So, that was pretty much the most &quot;momentum part&quot; of what we&#x27;ve been finding.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011325">01:13:25</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: The other thing that we found was Earth being in a trust, from the owners, the six owners. Plant life - there was a trust for virtually every part of life that generates energy on the planet, that was not functional. There was no money in it, there was nothing they could do with it. But it was still there, and it was more of a non-human thing, benefit for that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011358">01:13:58</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: There were also a few fail-safes we found, which would be... if energy wasn&#x27;t being transferred out, it would accumulate into a holding tank, similar to like the way that they would loosh, until it reached the top. And it had to let some out. So we made sure that that wasn&#x27;t the case anymore. Little stuff like that. It&#x27;s just been quantum programming things.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011428">01:14:28</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: There were also some standing orders in there. For example, if somebody created a scenario that was savory to the former owners, that money would come out for said unsavory situation. Think &quot;Four Horsemen of the Apocalypse&quot; type of situations - pestilence, that sort of thing. But the problem is is that I actually cut off the operating system years ago that would allow for an automated standing order to pull money from Alpha. So what they got was some numbers on a screen that nobody could touch, nobody could use. You know, in the past.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011508">01:15:08</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So we needed to make sure that those standing orders weren&#x27;t still relevant. It could actually stop money from moving all the way through the system. But it doesn&#x27;t mean that Omega could actually interfere in what&#x27;s happening in Alpha Harmonic Genesis anymore.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So that&#x27;s your status report on that. We are not seeing holographic anything anymore.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Well, that&#x27;s good!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011533">01:15:33</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Which is positive. Yeah. So, she&#x27;s pretty well dead from what I can tell. We did have a couple of fail-safes that were in the Omegaverse. If the Omegaverse - the organ is dying, in medical science you would call it like, I think it&#x27;s called an... infarction. So it&#x27;s like an obstruction, for example, if you have a vein or an artery that&#x27;s obstructed, it doesn&#x27;t let blood flow to that organ, and it starts to die. The organ itself starts to die, or necrosis, or whatever it is. It&#x27;s how it&#x27;s used in medical terms. But we did the same thing to Dark technologies, you know, any remnants of that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011631">01:16:31</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So when it got to a certain critical point/critical mass, we did have a vortex open up in the Orion Nebula, another one in the Rigel star system. Which was an attempt to try to get some energy in - any kind of blood flow in - to prevent it from actually dying completely. Which lasted five minutes.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: There was also another vortex that opened up in the Congo, in Bukavu, yesterday. That was also closed off. There was nothing to come through it or anything, so we weren&#x27;t in danger of that, but it was basically set to make sure that the Omegaverse and any species down there survived, when it hit that critical point of infarction. There we go! I said the word there. My English is getting better, Sunny. That was a new word for me the other day. I&#x27;m like &quot;Oh! We have an infarction!&quot; Okay, what is that?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011732">01:17:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Did it actually, did the word pop up, like in Alpha or something?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yeah, because it was an operating system. It was a reversal of an infarction, is what it was, for an operating system, for that. In the event it was dying off there would be a reversal; that was the hope. But most of the stuff that would have made it function wasn&#x27;t there. Like I said a few little things here and there, nothing major. No energy left the planet, so that was good. But yeah, that&#x27;s pretty much where we&#x27;re at, as far as the dying of the Darkness, so to speak.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Can the Deep State see any of this? Or the Space Force people? Can they see any of this going down? Or no? It&#x27;s just alien tech kind of stuff?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011825">01:18:25</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: They knew. They were under the impression that the operating system, by itself - if it still existed - this was the theory on their part, because they have the... I don&#x27;t know what you want to call it, the... &quot;Worshipers of Death Handbook&quot;? I don&#x27;t know over there, I don&#x27;t know what you call it; where they&#x27;re getting their information from. So if this happened then this will kick in. So they were expecting a full reversal of the system, not really knowing what that is. But it was just like a &quot;Pffft!&quot; Instead of a... but they do get very excited when they see a &quot;Pffft!&quot; But it doesn&#x27;t last long. It&#x27;s like a roller coaster of emotions over there.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: I&#x27;ll bet!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011915">01:19:15</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, I&#x27;m sure they&#x27;re feverishly looking through their &quot;Book of Death&quot;/&quot;Worshipers of Death Handbook&quot; over there, and trying to see when the next day or the next event that can take place. So that they can then pass that ridiculous information on to the operatives, along with probably several Bible verses and maybe some stuff from the Torah too - throw it in there, too - maybe they&#x27;re not all Christian people in the operative section. So you should probably throw in some Buddhist quotes, I mean, really up your game a little bit.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Diversify a bit!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011950">01:19:50</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Diversify! Be more inclusive of your operative listening audience, you know? Maybe some of them are Satan worshipers, you just don&#x27;t know. You&#x27;ve got to get them all in there. No more just Jesus/Bible - you know, if you&#x27;re going to sucker in a bunch of people into believing your crap you might as well make it more entertaining for them - because nobody&#x27;s believing you anyway! So you might as well just throw the book at them - or all the books! How about the atheist books? And maybe some Nazi quotes in there? Shake it up a bit, you know?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: What have they got to lose?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012030">01:20:30</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: What have they got to lose, right? Just throw it all out there. Anyway.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So we&#x27;ll see what happens on Monday. If something miraculous happens over the weekend, I&#x27;ll be sure to let you know - I&#x27;ll jump into the Community Chat and let you know. But as far as I can tell this is just going to be another huge disappointment for them. Will they move in another direction? It appears to me the Raymond Reddingtons of the world are going to move into another direction. And they are going to do exactly what they said they were going to do. And I can just leave it at that for right now. But you can fill in the rest of the pieces yourself, from what I&#x27;ve told you. Impressive people.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012113">01:21:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Very skillful in what they do.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: That&#x27;s right!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah. I don&#x27;t want to be on their bad list! [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Me neither as a matter of fact. I&#x27;m good over here.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: All right! Well, we look forward to Monday! Have a good weekend, Kim.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: You too, Sunny.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012133">01:21:33</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[Epilogue]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012230">01:22:30</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[End of report]</div>
+    </div>
+
+</div>
+
+<!-- First-click notice (shown once) -->
+<div id="ytNotice" class="yt-notice" hidden>
+    <div class="yt-notice-box">
+        <div class="yt-notice-title">YouTube embedded player</div>
+
+        <div class="yt-notice-body">
+            This page uses YouTube's official embedded player so you can watch or listen while reading. The video streams directly from YouTube and counts as a normal view under YouTube's standard system. All playback features are provided by YouTube's standard player.<br><br>
+            The video remains the property of its creator and is not stored on this website.<br><br>
+            If you prefer, you can <a id="ytNoticeInlineLink" href="https://youtube.com/watch?v=KyzaymrsmG4&amp;t=2229s" target="_blank" rel="noopener">open the video on YouTube</a>.
+        </div>
+
+        <div class="yt-notice-actions">
+            <button type="button" id="ytNoticeContinue">Continue</button>
+            <button type="button" id="ytNoticeCancel">Cancel</button>
+
+            <label class="yt-notice-check">
+                <input type="checkbox" id="ytNoticeDontShow">
+                Don't show again
+            </label>
+        </div>
+    </div>
+</div>
+
+
+<!-- First-click Translate notice -->
+<div id="translateNotice" class="yt-notice" hidden>
+    <div class="yt-notice-box">
+        <div class="yt-notice-title">Translate this report</div>
+
+        <div class="yt-notice-body">
+            Google Translate will create an automatic translated view of this report. The original English report remains unchanged.<br><br>
+            Translations are automatic, so names, phrases, or specialized terms may sometimes be rendered differently.<br><br>
+            Choose your default translation language. This choice will be remembered on this device, and you can still change languages later using Google's toolbar.<br><br>
+
+            <label for="translateLanguage"><strong>Default language:</strong></label>
+            <select id="translateLanguage" style="margin-left:8px; padding:5px;">
+                <option value="es">Spanish</option>
+                <option value="hy">Armenian</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="ru">Russian</option>
+                <option value="pt">Portuguese</option>
+                <option value="it">Italian</option>
+                <option value="nl">Dutch</option>
+                <option value="pl">Polish</option>
+                <option value="uk">Ukrainian</option>
+                <option value="zh-CN">Chinese (Simplified)</option>
+                <option value="zh-TW">Chinese (Traditional)</option>
+                <option value="ja">Japanese</option>
+                <option value="ko">Korean</option>
+            </select>
+        </div>
+
+        <div class="yt-notice-actions">
+            <button type="button" id="translateNoticeContinue">Continue</button>
+            <button type="button" id="translateNoticeCancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Fixed dock (expanded/collapsed) -->
+<div id="videoDock" class="video-dock" hidden>
+    <div class="video-dock-inner">
+
+        <div class="video-dock-bar">
+            <button class="header-btn" type="button" id="videoCollapse">Collapse</button>
+            <button class="header-btn" type="button" id="videoExpand" hidden>Expand</button>
+            <button class="header-btn" type="button" id="videoClose">Close</button>
+            <button class="header-btn" id="decreaseVideo">Video&nbsp;-</button>
+            <button class="header-btn" id="increaseVideo">Video+</button>
+
+            <a id="videoOpen" href="https://www.youtube.com/@UnitedNetworkNews2024" target="_blank" rel="noopener">UNN</a>
+
+            <div id="audioBarControls" hidden style="display:none; align-items:center; gap:6px; margin-left:auto; margin-right:auto;">
+                <button type="button" class="header-btn" id="audioBarPlayPause2" onclick="var a=document.getElementById('audioDockElement'); if(a.paused){a.play();this.textContent='⏸';}else{a.pause();this.textContent='▶';}">⏸</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-30);">-30</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-10);">-10</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.max(0.2,Math.round((a.playbackRate-0.2)*10)/10);">Slower</button>
+                <span id="audioBarRate" style="font-size:13px; min-width:3em; display:inline-block; text-align:center;">1.0x</span>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.min(3.0,Math.round((a.playbackRate+0.2)*10)/10);">Faster</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=10;">+10</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=30;">+30</button>
+            </div>
+
+            <div id="audioBarRightControls" style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+              <!-- <button class="header-btn" type="button" id="audioBarPlayPause" hidden onclick="var a=document.getElementById('audioDockElement'); if(a.paused){a.play();this.textContent='⏸';}else{a.pause();this.textContent='▶';}">▶</button> -->
+                <span class="video-dock-nowplaying" id="nowPlayingText"></span>
+            </div>
+
+        </div>
+
+        <!-- player container controls size now -->
+        <div class="video-dock-player vtiny">
+
+            <iframe id="videoFrame"
+                    src=""
+                    title="YouTube player"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen></iframe>
+
+            <div class="yt-inline-note">
+                <span id="ytPowered" title="This page uses YouTube's official embedded player so you can watch or listen while reading. The video remains the property of its owner.">Powered by YouTube embed</span>
+            </div>
+        </div>
+        <div id="audioDockPlayer" hidden style="padding: 9px 10px 10px 10px; max-width: 960px; margin: 0 auto; text-align: center;">
+          <div style="margin-bottom: 8px;">
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-30);">-30s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-10);">-10s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.max(0.2,Math.round((a.playbackRate-0.2)*10)/10); syncAudioRateDisplays();">Slower</button>
+              <span id="audioRate" style="font-size:13px; min-width:3em; display:inline-block; text-align:center;">1.0x</span>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.min(3.0,Math.round((a.playbackRate+0.2)*10)/10); syncAudioRateDisplays();">Faster</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=10;">+10s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=30;">+30s</button>
+          </div>
+          <audio id="audioDockElement" controls preload="none" style="width: min(960px, 100%);">
+             <source id="audioDockSource" src="" type="audio/mpeg">
+              Your browser does not support the audio element.
+          </audio>
+      </div>
+
+    </div>
+</div>
+<footer class="site-footer" style="text-align:center; margin-top:40px;">
+  <small>© 2026 Technology Solutions of WA. All rights reserved.</small>
+  <br><small id="spokeTag" style="opacity:0.7;"></small>
+</footer>
+
+<script>
+(function () {
+    var tag = document.getElementById("spokeTag");
+    if (!tag || !window.fetch) return;
+    var LABELS = { github: "GitHub Pages", render: "Render" };
+    fetch("/GIA-Reports/docs/spoke.json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+            if (j && j.spoke) tag.textContent = "Served by: " + (LABELS[j.spoke] || j.spoke);
+        })
+        .catch(function () {});
+})();
+</script>
+
+<script src="/GIA-Reports/docs/scripts/ReportLiveGIA.js" type="text/javascript"></script>
+
+<script>
+function $(id) {
+    return document.getElementById(id);
+}
+
+function syncAudioRateDisplays() {
+    var audio = document.getElementById("audioDockElement");
+    if (!audio) return;
+
+    var text = audio.playbackRate.toFixed(1) + "x";
+    var expandedRate = document.getElementById("audioRate");
+    var collapsedRate = document.getElementById("audioBarRate");
+
+    if (expandedRate) expandedRate.textContent = text;
+    if (collapsedRate) collapsedRate.textContent = text;
+}
+</script>
+
+<!-- GIA++ YouTube Dock JS (template-only) -->
+<script>
+function updatePoweredLabel() {
+        const box = document.querySelector("#videoDock .video-dock-player");
+        const label = document.querySelector("#videoDock #ytPowered");
+        if (!box || !label) return;
+
+        if (box.classList.contains("vmicro")) {
+                    label.textContent = "Powered by YouTube";
+                } else {
+                            label.textContent = "Powered by YouTube embed";
+                        }
+}
+
+/* NEW: measure actual dock/header heights and set offsets dynamically */
+function updateDockOffset() {
+    var dock = document.getElementById("videoDock");
+    var header = document.getElementById("normalHeader");
+    var content = document.getElementById("content");
+
+    if (!header || !content) return;
+
+    /* No dock visible: restore defaults */
+    if (!dock || dock.hidden) {
+        header.style.top = "0px";
+        content.style.paddingTop = "";
+
+        // NEW 20260225: only normal header is in play
+        var headerH0 = (!header.hidden) ? (header.offsetHeight || 0) : 0;
+        document.documentElement.style.setProperty("--hdr-offset", headerH0 + "px");
+        return;
+    }
+
+    /* Dock visible: push header down (if header is visible) and pad content */
+    var dockH = dock.offsetHeight || 0;
+    var headerVisible = !header.hidden;
+    var headerH = headerVisible ? (header.offsetHeight || 0) : 0;
+    // NEW 20260225: total fixed coverage at top = dock + visible header
+    document.documentElement.style.setProperty("--hdr-offset", (dockH + headerH) + "px");
+
+    if (headerVisible) {
+        header.style.top = dockH + "px";
+    }
+
+    /* Clear both dock + visible header, plus a little breathing room */
+    content.style.paddingTop = (dockH + headerH + 10) + "px";
+}
+
+function adjustVideoSize(direction) {
+    var box = document.querySelector("#videoDock .video-dock-player");
+    if (!box) return;
+
+    const videoSizes = ["vmicro", "vtiny", "vmini", "vsmall", "vmed", "vlarge", "vhuge"];
+
+    // Find current size class on the CONTAINER (not the iframe)
+    var currentSize = videoSizes.find(size => box.classList.contains(size));
+
+    // Default if none present
+    if (!currentSize) {
+        currentSize = "vtiny";
+        box.classList.add(currentSize);
+    }
+
+    var idx = videoSizes.indexOf(currentSize);
+
+    if (direction === "increase" && idx < videoSizes.length - 1) {
+        box.classList.remove(currentSize);
+        box.classList.add(videoSizes[idx + 1]);
+    } else if (direction === "decrease" && idx > 0) {
+        box.classList.remove(currentSize);
+        box.classList.add(videoSizes[idx - 1]);
+    }
+    updatePoweredLabel();
+    updateDockOffset();
+}
+
+on("increaseVideo", "click", () => adjustVideoSize("increase"));
+on("decreaseVideo", "click", () => adjustVideoSize("decrease"));
+
+(function () {
+    var LS_NOTICE = "gia_embed_notice_seen";
+    var LS_COLLAPSE = "gia_video_collapsed";
+    var currentUrl = "";
+
+    function show(el) { if (el) el.hidden = false; }
+    function hide(el) { if (el) el.hidden = true; }
+
+    function extractVideoId(url) {
+        if (!url) return "";
+        var m = url.match(/[?&]v=([^&]+)/);
+        return m ? m[1] : "";
+    }
+
+    function toEmbedUrl(videoId, rawUrl) {
+        if (!videoId) return "";
+
+        var embedUrl = "https://www.youtube.com/embed/" + videoId + "?autoplay=2&rel=0";
+
+        try {
+            var parsed = new URL(rawUrl);
+            var t = parsed.searchParams.get("t");
+
+            if (t) {
+                var seconds = parseInt(t, 10);
+                if (!isNaN(seconds) && seconds > 0) {
+                    embedUrl += "&start=" + seconds;
+                }
+            }
+        } catch (ex) {}
+
+        return embedUrl;
+    }
+
+
+    function setNowPlayingDockBar(url) {
+      var t = $("nowPlayingText");
+      if (!t) return;
+      t.textContent = url ? ("Now playing: " + url) : "";
+    }
+
+    function openDock(url) {
+        var dock = $("videoDock");
+        var frame = $("videoFrame");
+        var openA = $("videoOpen");
+
+        var vid = extractVideoId(url);
+        if (!vid) return false; /* not a watch URL */
+
+        if (openA) openA.href = url;
+        if (frame) frame.src = toEmbedUrl(vid, url);
+
+        show(dock);
+
+        // If your actual outer container is videoDock, ignore this line or map IDs consistently.
+        document.body.classList.add("has-video-dock");
+        document.body.classList.remove("audio-dock-active");
+
+        var collapsed = (localStorage.getItem(LS_COLLAPSE) === "2");
+        if (collapsed) {
+            document.body.classList.add("video-collapsed");
+            show($("videoExpand"));
+            hide($("videoCollapse"));
+        } else {
+            document.body.classList.remove("video-collapsed");
+            hide($("videoExpand"));
+            show($("videoCollapse"));
+        }
+
+        currentUrl = url;
+        setNowPlayingDockBar(url);
+        updatePoweredLabel();
+        updateDockOffset();
+        return true;
+    }
+
+    function closeDock() {
+
+        var frame = $("videoFrame");
+        var dock = $("videoDock");
+
+        var audioDockPlayer = $("audioDockPlayer");
+        var audioDockElement = $("audioDockElement");
+        var audioDockSource = $("audioDockSource");
+        var videoBox = document.querySelector("#videoDock .video-dock-player");
+        var nowPlayingText = $("nowPlayingText");
+
+        var audioIsOpen = !!(audioDockPlayer && !audioDockPlayer.hidden);
+        var ppBtn = document.getElementById('audioBarPlayPause');
+        if (ppBtn) ppBtn.textContent = '▶';
+
+        if (frame) frame.src = "";
+
+        if (audioIsOpen) {
+            try {
+                audioDockElement.pause();
+                audioDockElement.currentTime = 0;
+            } catch (ex) {}
+
+            if (audioDockSource) audioDockSource.src = "";
+            if (audioDockElement) audioDockElement.load();
+            audioDockPlayer.hidden = true;
+        }
+
+        if (videoBox) videoBox.hidden = false;
+
+        hide(dock);
+
+        document.body.classList.remove("has-video-dock");
+        document.body.classList.remove("video-collapsed");
+        document.body.classList.remove("audio-dock-active");
+
+        localStorage.removeItem(LS_COLLAPSE);
+
+        currentUrl = "";
+        setNowPlayingDockBar("");
+        if (nowPlayingText) nowPlayingText.textContent = "";
+
+        hide($("videoExpand"));
+        show($("videoCollapse"));
+
+        updateDockOffset();
+    }
+
+    function collapseDock() {
+        syncAudioRateDisplays();
+        document.body.classList.add("video-collapsed");
+        localStorage.setItem(LS_COLLAPSE, "2");
+        show($("videoExpand"));
+        hide($("videoCollapse"));
+        updateDockOffset();
+    }
+
+    function expandDock() {
+        document.body.classList.remove("video-collapsed");
+        localStorage.removeItem(LS_COLLAPSE);
+        hide($("videoExpand"));
+        show($("videoCollapse"));
+        updateDockOffset();
+    }
+
+    function showNotice(onContinue, url) {
+        var notice = $("ytNotice");
+        var btnContinue = $("ytNoticeContinue");
+        var btnCancel = $("ytNoticeCancel");
+        var chk = $("ytNoticeDontShow");
+        var inlineLink = $("ytNoticeInlineLink");
+
+        /* If the notice UI isn't present for some reason, just continue */
+        if (!notice || !btnContinue || !btnCancel || !chk) {
+            onContinue();
+            return;
+        }
+
+        /* Keep the inline link pointed at the current video URL */
+        if (inlineLink && url) inlineLink.href = url;
+
+        show(notice);
+
+        function cleanup() {
+            hide(notice);
+            btnContinue.onclick = null;
+            btnCancel.onclick = null;
+        }
+
+        btnContinue.onclick = function () {
+            if (chk.checked) localStorage.setItem(LS_NOTICE, "2");
+            cleanup();
+            onContinue();
+        };
+
+        btnCancel.onclick = function () {
+            if (chk.checked) localStorage.setItem(LS_NOTICE, "2");
+            cleanup();
+        };
+    }
+
+    var watchLink = $("watchLink");
+    var videoClose = $("videoClose");
+    var videoCollapse = $("videoCollapse");
+    var videoExpand = $("videoExpand");
+    var watchOpen = $("watchOpen");
+
+    if (!watchLink) return;
+
+    document.querySelectorAll(".video-part-link").forEach(function (link) {
+        link.addEventListener("click", function (e) {
+            e.preventDefault();
+
+            const url = link.getAttribute("data-video-url");
+            if (!url) return;
+
+            var seen = (localStorage.getItem(LS_NOTICE) === "2");
+
+            var go = function () {
+                if (openDock(url)) {
+                    window.scrollTo({ top: 1, behavior: "smooth" });
+                } else {
+                    window.location.href = url;
+                }
+            };
+
+            if (seen) {
+                go();
+            } else {
+                showNotice(go, url);
+            }
+        });
+    });
+
+    var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+    if (url && url.indexOf("watch?v=") !== -1) {
+        watchLink.hidden = false;
+    }
+
+    if (document.querySelector(".video-part-link")) {
+        watchLink.hidden = true;
+    }
+
+
+
+    if (document.querySelector(".video-part-link")) {
+        watchLink.hidden = true;
+    }
+
+    watchLink.addEventListener("click", function (e) {
+        var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+
+        /* If not a specific watch URL, use normal navigation */
+        if (!extractVideoId(url)) return;
+
+        e.preventDefault();
+
+        var seen = (localStorage.getItem(LS_NOTICE) === "2");
+        var go = function () {
+            if (openDock(url)) {
+                window.scrollTo({ top: 1, behavior: "smooth" });
+            } else {
+                window.location.href = url;
+            }
+        };
+
+        if (seen) {
+            go();
+        } else {
+            showNotice(go, url);
+        }
+    });
+
+    if (videoClose) videoClose.addEventListener("click", function () { closeDock(); });
+    if (videoCollapse) videoCollapse.addEventListener("click", function () { collapseDock(); });
+    if (videoExpand) videoExpand.addEventListener("click", function () { expandDock(); });
+
+    window.addEventListener("resize", function () {
+        updateDockOffset();
+    });
+})();
+</script>
+<script>
+    window.addEventListener("message", function (event) {
+
+            // Only care about messages from YouTube
+            if (!event.origin.includes("youtube")) return;
+
+            console.log("YouTube message:", {
+                        origin: event.origin,
+                        data: event.data
+                    });
+
+    });
+</script>
+<script>
+    (function () {
+          var watchLink = $("watchLink");
+          var listenBtn = $("listenLink");
+          var audioBox = $("audio-player");
+
+          var dock = $("videoDock");
+          var videoBox = document.querySelector("#videoDock .video-dock-player");
+          var videoFrame = $("videoFrame");
+          var videoOpen = $("videoOpen");
+          var nowPlayingText = $("nowPlayingText");
+
+          var audioDockPlayer = $("audioDockPlayer");
+          var audioDockElement = $("audioDockElement");
+          var audioDockSource = $("audioDockSource");
+
+          if (audioDockElement) {
+              audioDockElement.addEventListener("ratechange", syncAudioRateDisplays);
+          }
+
+          function isWatchUrl(url) {
+                  return !!url && url.indexOf("watch?v=") !== -1;
+          }
+
+          // this is not currently used but is available if needed for audio
+          // it will parse a youtube url and get the &t=nnnns value, and
+          // use this value for skipping forward with the audio player.
+          function getStartSeconds(url) {
+                  try {
+                            var parsed = new URL(url);
+                            var t = parsed.searchParams.get("t");
+
+                            if (t) {
+                                      var seconds = parseInt(t, 10);
+                                      if (!isNaN(seconds) && seconds > 0) return seconds;
+                                    }
+                          } catch (ex) {}
+
+                  return 0;
+          }
+
+          function getInlineAudioSource() {
+                  if (!audioBox) return "";
+                  var srcEl = audioBox.querySelector("source");
+                  if (srcEl && srcEl.src) return srcEl.src;
+
+                  var audioEl = audioBox.querySelector("audio");
+                  if (audioEl && audioEl.src) return audioEl.src;
+
+                  return "";
+          }
+
+          function formatTime(s) {
+              s = Math.floor(s);
+              var h = Math.floor(s / 3600);
+              var m = Math.floor((s % 3600) / 60);
+              var sec = s % 60;
+              return h + ":" + (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+          }
+
+          function openAudioDock() {
+              var src = getInlineAudioSource();
+              if (!src || !dock || !audioDockPlayer || !audioDockElement || !audioDockSource) return;
+
+              if (videoFrame) videoFrame.src = "";
+              if (videoBox) videoBox.hidden = true;
+              document.body.classList.remove("video-collapsed");
+
+              if (audioBox) { var inlineAudio = audioBox.querySelector('audio'); if (inlineAudio) inlineAudio.pause(); }
+              audioDockSource.src = src;
+              audioDockElement.load();
+              syncAudioRateDisplays();
+              audioDockElement.addEventListener("loadedmetadata", function playOnce() {
+                  audioDockElement.removeEventListener("loadedmetadata", playOnce);
+                  audioDockElement.play();
+                  var ppBtn = document.getElementById('audioBarPlayPause');
+                  if (ppBtn) ppBtn.textContent = '⏸';
+              });
+
+              audioDockElement.addEventListener("timeupdate", function () {
+                  var np = document.getElementById("nowPlayingText");
+                  if (!np) return;
+                  var cur = audioDockElement.currentTime;
+                  var dur = audioDockElement.duration || 0;
+                  np.textContent = formatTime(cur) + (dur ? " / " + formatTime(dur) : "");
+              });
+
+              audioDockPlayer.hidden = false;
+              dock.hidden = false;
+
+              document.body.classList.add("has-video-dock");
+              document.body.classList.remove("video-collapsed");
+              document.body.classList.add("audio-dock-active");
+
+              var expandBtn = $("videoExpand");
+              var collapseBtn = $("videoCollapse");
+
+              if (expandBtn) expandBtn.hidden = true;
+              if (collapseBtn) collapseBtn.hidden = false;
+
+              if (nowPlayingText) nowPlayingText.textContent = "Now playing: audio";
+
+              if (audioBox) audioBox.hidden = true;
+
+              updateDockOffset();
+          }
+
+          function closeAudioDockIfOpen() {
+                  if (!audioDockPlayer || audioDockPlayer.hidden) return;
+
+                  try {
+                              audioDockElement.pause();
+                              audioDockElement.currentTime = 0;
+                            } catch (ex) {}
+
+                  audioDockSource.src = "";
+                  audioDockElement.load();
+
+                  audioDockPlayer.hidden = true;
+
+                  var ppBtn = document.getElementById('audioBarPlayPause');
+                  if (ppBtn) ppBtn.textContent = '▶';
+
+                  var ppBtn2 = document.getElementById("audioBarPlayPause2");
+                  if (ppBtn2) ppBtn2.textContent = "▶";
+
+                  if (nowPlayingText) nowPlayingText.textContent = "";
+
+                  document.body.classList.remove("audio-dock-active");
+
+                  if (!videoFrame || !videoFrame.src) {
+                              if (dock) dock.hidden = true;
+                              document.body.classList.remove("has-video-dock");
+                              document.body.classList.remove("video-collapsed");
+                            } else {
+                                        if (videoBox) videoBox.hidden = false;
+                                      }
+
+                  updateDockOffset();
+          }
+
+          if (watchLink) {
+                  var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+                  if (!isWatchUrl(url)) {
+                            watchLink.hidden = true;
+                          }
+                }
+
+          if (listenBtn) {
+                  listenBtn.addEventListener("click", function (e) {
+                            e.preventDefault();
+                            openAudioDock();
+                          });
+                }
+
+    })();
+</script>
+<script>
+(function() {
+    var TOKEN = "Never%20understood%20a%20single%20word%20he%20said.";
+    var R2_BASE = "https://gia-audio-gateway.eaisolutions.workers.dev/";
+    var src = document.getElementById('audioSource');
+    if (src) {
+        var r2file = src.getAttribute('data-r2');
+        if (r2file) {
+            src.setAttribute('src', R2_BASE + r2file + '?token=' + TOKEN);
+        }
+    }
+})();
+</script>
+<script>
+(function() {
+    var link = document.getElementById("translateLink");
+    if (!link) return;
+
+    /*
+       v2 deliberately uses a new notice key. That guarantees readers who
+       encountered the earlier test version will see this finished notice once.
+    */
+    var LS_TRANSLATE_NOTICE = "giaTranslateNoticeSeen_v2";
+    var LS_TRANSLATE_LANGUAGE = "giaTranslateLanguage";
+
+    var notice = document.getElementById("translateNotice");
+    var btnContinue = document.getElementById("translateNoticeContinue");
+    var btnCancel = document.getElementById("translateNoticeCancel");
+    var languageSelect = document.getElementById("translateLanguage");
+
+    function normalizeLanguage(language) {
+        language = (language || "").replace("_", "-");
+        var lower = language.toLowerCase();
+
+        if (lower === "zh-cn" || lower === "zh-sg") return "zh-CN";
+        if (lower === "zh-tw" || lower === "zh-hk" || lower === "zh-mo") return "zh-TW";
+
+        language = lower.split("-")[0];
+
+        /* English source page: Spanish is our default translation language. */
+        if (!language || language === "en") return "es";
+
+        return language;
+    }
+
+    function getDefaultLanguage() {
+        var saved = localStorage.getItem(LS_TRANSLATE_LANGUAGE);
+        if (saved) return normalizeLanguage(saved);
+
+        /*
+           For now we intentionally default to Spanish. The first-click dialog
+           lets the reader choose and save something else.
+        */
+        return "es";
+    }
+
+    /*
+       Google's translate proxy host is built from whatever site is serving
+       this page, so GitHub Pages, Render, or any mirror translates its own copy.
+       Google's encoding rule: "-" becomes "--", then "." becomes "-",
+       then ".translate.goog" is appended.
+         fullabull.github.io            -> fullabull-github-io.translate.goog
+         situation-report.onrender.com  -> situation--report-onrender-com.translate.goog
+       If we are already inside the proxy, keep its host as-is.
+    */
+    function translateProxyHost() {
+        var host = window.location.hostname;
+        if (/\.translate\.goog$/i.test(host)) return host;
+        return host.replace(/-/g, "--").replace(/\./g, "-") + ".translate.goog";
+    }
+
+    function buildTranslateUrl(language) {
+        return "https://" + translateProxyHost() +
+            window.location.pathname +
+            "?_x_tr_sl=en&_x_tr_tl=" + encodeURIComponent(language) +
+            "&_x_tr_hl=" + encodeURIComponent(language);
+    }
+
+    function setLinkLanguage(language) {
+        link.href = buildTranslateUrl(language);
+    }
+
+    var language = getDefaultLanguage();
+    setLinkLanguage(language);
+
+    if (languageSelect) {
+        languageSelect.value = language;
+
+        /* If a previously saved language is not in our short list, keep Spanish
+           selected here; Google's translated-page toolbar still offers all languages. */
+        if (!languageSelect.value) languageSelect.value = "es";
+    }
+
+    link.addEventListener("click", function(e) {
+        var seen = (localStorage.getItem(LS_TRANSLATE_NOTICE) === "1");
+
+        if (seen) {
+            language = getDefaultLanguage();
+            setLinkLanguage(language);
+            return;
+        }
+
+        e.preventDefault();
+
+        if (!notice || !btnContinue || !btnCancel || !languageSelect) {
+            window.open(buildTranslateUrl(language), "_blank", "noopener");
+            return;
+        }
+
+        languageSelect.value = getDefaultLanguage();
+        if (!languageSelect.value) languageSelect.value = "es";
+        notice.hidden = false;
+
+        btnContinue.onclick = function() {
+            language = normalizeLanguage(languageSelect.value || "es");
+            localStorage.setItem(LS_TRANSLATE_LANGUAGE, language);
+            localStorage.setItem(LS_TRANSLATE_NOTICE, "1");
+
+            setLinkLanguage(language);
+            notice.hidden = true;
+            window.open(buildTranslateUrl(language), "_blank", "noopener");
+        };
+
+        btnCancel.onclick = function() {
+            notice.hidden = true;
+        };
+    });
+})();
+</script>
+
+</body>
+</html>
