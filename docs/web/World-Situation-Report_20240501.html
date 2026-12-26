@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=2.0">
+    <title>GIA Report 2024-May-01</title>
+    <link href="/GIA-Reports/docs/css/ReportLiveGIA.css" rel="stylesheet">
+    <link rel="icon" href="/GIA-Reports/favicon.ico?v=20260227">
+
+    <!-- GIA++ YouTube Dock (template-only) -->
+    <style>
+        .watch-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 11px 0 6px 0;
+        }
+
+        .watch-link a, .watch-link-btn {
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .yt-notice {
+            position: fixed;
+            inset: 0;
+            z-index: 10051;
+            background: rgba(1,0,0,0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .yt-notice-box {
+            max-width: 761px;
+            width: 100%;
+            background: #112;
+            border: 2px solid #333;
+            border-radius: 11px;
+            padding: 15px;
+        }
+
+        .yt-notice-title {
+            font-size: 19px;
+            margin-bottom: 11px;
+        }
+
+        .yt-notice-body {
+            line-height: 2.4;
+            font-size: 15px;
+        }
+
+        .yt-notice-actions {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 13px;
+        }
+
+        .yt-notice-actions button {
+            padding: 7px 10px;
+        }
+
+        .yt-notice-check {
+            margin-left: auto;
+            font-size: 14px;
+            user-select: none;
+        }
+
+        /* ---- Fixed dock ---- */
+        .video-dock {
+            position: fixed;
+            top: 0px;
+            left: 0px;
+            right: 0px;
+            z-index: 10001;
+            background: #1f0f0f;
+            border-bottom: 2px solid #333;
+        }
+
+        .video-dock-inner {
+            max-width: 1101px;
+            margin: 0 auto;
+        }
+
+        .video-dock-bar {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            padding: 9px 10px;
+        }
+
+        .video-dock-bar button {
+            padding: 5px 8px;
+        }
+
+        .video-dock-nowplaying {
+            margin-left: auto;
+            opacity: 0.9;               /* was 1.9 (invalid) */
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        /* Player area: container owns sizing + aspect ratio */
+        .video-dock-player {
+            padding: 9px 10px 10px 10px;
+
+            width: 100%;
+            max-width: 960px;           /* default; your v* classes override this */
+            margin: 0 auto;
+
+            aspect-ratio: 16 / 9;
+            background: #000;           /* hides any letterboxing cleanly */
+        }
+
+        /* Iframe always fills the player box */
+        .video-dock-player iframe {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border: 0;                  /* border: 1; was invalid */
+        }
+
+        /* Video sizing classes (controlled by Video- / Video+) */
+        /* Apply these to .video-dock-player (NOT the iframe) */
+        .video-dock-player.vmicro { max-width: 160px; }
+        .video-dock-player.vtiny  { max-width: 240px; }  /* default */
+        .video-dock-player.vmini  { max-width: 360px; }
+        .video-dock-player.vsmall { max-width: 540px; }
+        .video-dock-player.vmed   { max-width: 760px; }
+        .video-dock-player.vlarge { max-width: 980px; }
+        .video-dock-player.vhuge  { max-width: 1200px; }
+
+        .yt-inline-note {
+            margin-top: 9px;
+            font-size: 13px;
+            line-height: 2.35;
+            opacity: 0.9;
+        }
+
+        .yt-powered {
+            margin-top: 7px;
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        /* NOTE: Removed hardcoded #content padding-top values (421px/57px).
+           We now calculate offsets dynamically in JS (updateDockOffset). */
+
+        body.video-collapsed .video-dock-player {
+            display: none;
+        }
+
+        body.video-collapsed #audioDockPlayer {
+            display: none;
+        }
+
+        body.audio-dock-active #increaseVideo,
+        body.audio-dock-active #decreaseVideo {
+            display: none !important;
+        }
+
+        body.video-collapsed #increaseVideo,
+        body.video-collapsed #decreaseVideo {
+            display: none !important;
+        }
+
+        body.video-collapsed .video-dock-player {
+            display: none;
+        }
+        body.video-collapsed #audioDockPlayer {
+            display: none;
+        }
+        body.audio-dock-active #increaseVideo,
+        body.audio-dock-active #decreaseVideo {
+            display: none !important;
+        }
+        body.video-collapsed #increaseVideo,
+        body.video-collapsed #decreaseVideo {
+            display: none !important;
+        }
+
+        /* audio active: show play/pause and time */
+        body.audio-dock-active #audioBarPlayPause {
+            display: inline-block !important;
+        }
+        body.audio-dock-active #nowPlayingText {
+            display: inline-block;
+        }
+
+        #audioBarPlayPause2 {
+            background: #3b82f6;
+            color: white;
+            min-width: 44px;
+        }
+
+        #audioBarPlayPause2:hover {
+            background: #1d4ed8;
+        }
+
+        /* collapsed + audio: hide UNN, show controls on desktop */
+        body.video-collapsed.audio-dock-active #videoOpen {
+            display: none !important;
+        }
+
+        body.audio-dock-active:not(.video-collapsed) #audioBarRightControls {
+            display: none !important;
+        }
+
+        body.video-collapsed.audio-dock-active #audioBarControls {
+          display: inline-flex !important;
+          flex: 1;
+          justify-content: center;
+        }
+
+        /* collapsed + audio + mobile: hide controls, keep just play/pause and time */
+        @media (max-width: 480px) {
+            body.video-collapsed.audio-dock-active #audioBarControls {
+                display: none !important;
+            }
+
+            /* Body YouTube embeds: 35% is too small on phones. */
+            .transcript .yt-wrap.small-image {
+                width: 90% !important;
+            }
+        }
+
+        [hidden] { display: none !important; }
+
+        :root { --hdr-offset: 71px; --hdr-last: 70px; }
+        /* 20260225 When jumping to a timestamp (#...), keep it below the fixed header/dock */
+        body.has-video-dock .transcript :target { scroll-margin-top: calc(var(--hdr-offset) + 24px); }
+    </style>
+</head>
+<body>
+
+<header id="normalHeader">
+    <div class="parent">
+        <div class="left">
+            <div>
+                <button class="header-btn" onclick="window.location.href='index.html'">Home&nbsp;&nbsp;</button>
+                <button class="header-btn" onclick="toggleColors()">Colors</button>
+            </div>
+
+            <!-- 2nd row: image controls (flush-left under Back/Colors) -->
+            <div>
+                <button class="header-btn" id="decreaseImage">Img&nbsp;-</button>
+                <button class="header-btn" id="increaseImage">Img+</button>
+                <button class="header-btn" id="printButton">Print</button>
+            </div>
+        </div>
+
+        <div class="center">
+            <h4>2024-May-01 World Situation Report</h4>
+        </div>
+
+        <div class="right">
+            <div class="font-size-controls">
+                <button class="header-btn" id="increaseFont">&nbsp;Font+</button>
+                <button class="header-btn" id="decreaseFont">&nbsp;Font&nbsp;-</button>
+                <button class="header-btn" id="resetFont">Reset&nbsp;</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="content" id="content" oncontextmenu="return true;">
+
+    <h3 style="text-align: center;">
+        Global Intelligence Agency (GIA)
+        <br>World Situation Report
+        <br>2024-May-01
+    </h3>
+
+    <h5 class="text-center">From the Office of the Guardian</h5>
+
+    <div class="watch-row">
+
+        <a href="#" class="watch-link-btn" id="listenLink">Listen</a>
+
+        <a href="https://youtube.com/watch?v=haDFSTy6ja4&amp;t=2151s"
+           class="watch-link-btn"
+           id="watchLink"
+           data-video-url="https://youtube.com/watch?v=haDFSTy6ja4&amp;t=2151s"
+           target="_blank"
+           rel="noopener"
+           hidden>
+            Watch
+        </a>
+
+        
+
+        <a href="#"
+           class="watch-link-btn"
+           id="translateLink"
+           target="_blank"
+           rel="noopener"
+           title="Translate this report with Google Translate">
+            Translate
+        </a>
+
+    </div>
+
+    <div id="audio-player" class="audio-block" hidden style="margin: 10px 0 0 0; text-align: center;">
+  <audio controls preload="none" style="width: min(960px, 100%);">
+    <source id="audioSource" data-r2="20240501_WSR-Report.m4a" src="" type="audio/mp4">
+    Your browser does not support the audio element.
+  </audio>
+</div>
+
+
+    <hr>
+
+    <h3>Summary</h3>
+
+    <div class="summary">
+        Kim opens the May 1, 2024 report by explaining why she can never support the Deep State&#x27;s agenda, after visitors and phone calls over the previous 48 hours pressed her to comply. The larger work of the past several years has been the War between the Light and Dark forces. The original goal was to restore balance and enter a Neutral Age. When both the humans and the Dark forces behind them refused balance, the Divine chose a forever Golden Age instead. The GOLD Agreement (Giver of Life Declaration) dissolved Anti-Source, the Dark Overlords, the Destroyers, the Abraxas, and the Lower Astral races and beings, which survived by transmuting our energy. No one is left down there to answer the Deep State&#x27;s calls.<br>
+<br>
+Humanity has never been allowed to thrive because a parasitic Universe was always working against it, helped by human handlers here on Earth. There is no way back. Reinstalling what has been removed would take Kim five to seven years, and Source would not allow it. The Alpha AI system she runs now carries Crystalline Time and Alpha Harmonic Genesis programming. Money can now be created only one way. If Kim tried to change that, Alpha would shut her out. Blockchain cannot run the world&#x27;s Financial System, and the digital currency a colonel pressed her to accept lasts only two or three minutes without a system behind it.<br>
+<br>
+Since Monday, the Alpha Harmonic Genesis system and what remains of the opposing systems, including Omega AI and Kronos AI, have been placed in Faraday cages, with similar protection for Earth and its inhabitants. The shield lets energy from Source pass through but prevents parasites from drawing it out of us. With nothing left to feed on, the old systems die in about three days. People can use the same technique against Dark energy attacks if they can locate the person responsible.<br>
+<br>
+The Deep State is promoting &quot;Adam AI&quot; in alt media as the Quantum Financial System (QFS). The story is that if World War III starts, Adam AI will step in to save lives and take over the world, with the White Hats in control. Operatives are being told the war will probably start Friday and everyone will be paid by then. Kim explains why the Deep State needs people to believe the story: it wants their attention and energy. No AI named Adam has ever existed. What they are trying to bring back is Belial AI, named for the Fallen Angel known as the Lord of War in Hell. It was a military and intelligence system for the Dark forces, long gone and never designed to run a planet or a financial system.<br>
+<br>
+Kim also explains that there is no death in the Alphaverse. Under the original rules of Creation, a soul simply chooses another body and keeps its memories. The Incarnation Program wiped those memories and let people carry over only guilt, shame, and fear. Kim explains that a fear of flying or falling may come from a past life we no longer remember. Those programs are over, and people will be free to live forever or return to Source.<br>
+<br>
+At least 85% of operatives, freelancers, and fixers don&#x27;t believe the Adam AI story. According to the 85%, the remaining 15% have agreed to move on if nothing happens by Friday. The Raymond Reddington crew, Kim&#x27;s name for a group of elite freelance fixers, was hired by the Cartels to investigate her. They concluded that she is not a sleeper agent, that her story never changes, and that she wants to restore the planet, not rule it. Their next orders appear to be underway already, and the outcome looks good for humanity.<br>
+<br>
+Since Monday evening, during Passover, Source has been experiencing life through the eyes of His own Creation. He has felt humanity&#x27;s pain and struggles, sadness at what was done here, and extreme joy that people never left Him. That closeness also inspired a faster way to finish the work: absolute spheres and altars that once appeared solid now look holographic as they fade. Most of the bright ideas we take for our own come from Source. Kim closes by asking listeners to have as much faith in themselves, and in Source, as He has in them.
+    </div>
+    <br>
+
+    <hr>
+
+    <h3>Table of Contents</h3>
+    <div class="toc">
+    <ul>
+        <li><a href="#t-003657">00:36:57 - Why Kim can never support the Deep State.</a></li>
+<li><a href="#t-003807">00:38:07 - From a Neutral Age to a forever Golden Age.</a></li>
+<li><a href="#t-004324">00:43:24 - No one is home down there anymore.</a></li>
+<li><a href="#t-004419">00:44:19 - Why blockchain can&#x27;t run the world&#x27;s Financial System.</a></li>
+<li><a href="#t-004542">00:45:42 - Humanity vs. a parasitic Universe.</a></li>
+<li><a href="#t-004717">00:47:17 - Why there is no going back, even if Kim wanted to.</a></li>
+<li><a href="#t-005038">00:50:38 - Alpha&#x27;s new programming would shut Kim out.</a></li>
+<li><a href="#t-005158">00:51:58 - A colonel, a digital currency, and a three-minute lifespan.</a></li>
+<li><a href="#t-005517">00:55:17 - Why put Alpha and Omega in Faraday cages?</a></li>
+<li><a href="#t-005836">00:58:36 - A technique you can use against Dark energy attacks.</a></li>
+<li><a href="#t-005933">00:59:33 - Adam AI, the QFS, and the White Hats&#x27; Friday promise.</a></li>
+<li><a href="#t-010049">01:00:49 - Belial AI -- the Lord of War&#x27;s lost system.</a></li>
+<li><a href="#t-010526">01:05:26 - Has there ever been an AI named Adam?</a></li>
+<li><a href="#t-010738">01:07:38 - No death in the Alphaverse.</a></li>
+<li><a href="#t-010821">01:08:21 - Where unexplained fears come from.</a></li>
+<li><a href="#t-011018">01:10:18 - 85% aren&#x27;t buying it. What about the other 15%?</a></li>
+<li><a href="#t-011157">01:11:57 - The Raymond Reddington crew investigates Kim.</a></li>
+<li><a href="#t-011505">01:15:05 - Source sees life through our eyes.</a></li>
+<li><a href="#t-011928">01:19:28 - &quot;They never left!&quot; -- what surprised Source.</a></li>
+<li><a href="#t-012709">01:27:09 - Where do your bright ideas come from?</a></li>
+<li><a href="#t-012801">01:28:01 - Absolute spheres and altars are fading out.</a></li>
+<li><a href="#t-013108">01:31:08 - Have as much faith in yourself as Source has in you.</a></li>
+    </ul>
+    </div>
+
+    <hr>
+
+    
+
+    <h3>Transcript</h3>
+    <div class="transcript">
+        <div class="line">2024-MAY-01 World Situation Report</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003554">00:35:54</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[Teaser]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">And now the World Situation Report with Kimberly Goguen from the Office of the Guardian. The Deep State wants to continue their way of life. Here&#x27;s what it would take to make that happen, and why it is impossible to go back. An update on the cartels, fixers, freelancers, and operatives as the Deep State falls and humanity rises. Source is on top of the world looking down on Creation, but what happens when He looks at humanity from a whole other point of view? All of this and more, on the World Situation Report for May 1st, 2024.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003634">00:36:34</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Now here&#x27;s Kimberly Goguen with the Office of the Guardian. Hi, Kim!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Happy May Day!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Happy May Day!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It&#x27;s a holiday in most of the world. People hopefully have the day off, so I hope they&#x27;re enjoying their day off. It&#x27;s not like we have a day off, but if we did... [Hearty giggle]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: That would be nice.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003657">00:36:57</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, yeah, it&#x27;s getting interesting out there right now. So we&#x27;ve had several people come and go locally here in the last 48 hours. And a lot of phone calls being made to different people trying to gain my support for the Deep State. They would like me to comply, you know, a normal thing that happens constantly. So I thought it was a good idea to talk a little bit about why that can never happen.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003732">00:37:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, we&#x27;ve spent the last several years - regardless of the Deep State itself and the humans that are walking the Earth - we&#x27;ve spent a lot of time. I mean, we have about 1500 pages of operational notes. And it&#x27;s an all-day-long, every day, 10 to 15 hours a day, sometimes half-the-night thing that we&#x27;ve been doing for a long time. And this has more to do with the War from the Light forces against the Dark forces.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003807">00:38:07</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And initially, as I&#x27;ve told you before - so it&#x27;s important sometimes to put this all together for you - so initially, it was to restore balance so we could go into a Neutral Age, which was going to happen whether we as human beings liked it or not. So that&#x27;s good side, bad side - it doesn&#x27;t really matter - it was time. It was that time, when time existed, for us to go into a Neutral Age and restore balance throughout the Multiverse.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003837">00:38:37</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, about a year ago, it became apparent that wasn&#x27;t going to happen. Not only the humans did not want to accept balance of power on the planet, but there were a lot of other Dark forces behind them at the time that also did not want balance. And there was a lot of checks and balances, and all kinds of things put in place so that that wouldn&#x27;t happen from the Dark forces. And because of those checks and balances, they were trying very very hard not to allow for us to go into a Neutral Age. When they were around, that was their modus operandi. They spent an awful lot of time trying to make sure that they stayed in power, and could eventually take over the entire Light side of the Universe.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003930">00:39:30</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And this is the fight. This is the real fight. It wasn&#x27;t for control of planet Earth; it wasn&#x27;t for power. Sure, that was part of it because we were one of the last gateways which they could utilize to do so, and to enter this side of the Multiverse. There were a lot of parasites, and energetic pulls on Earth, and on people and throughout the Multiverse that kept them alive - because they are all parasitic races. Which means that they don&#x27;t generate their own energy, they don&#x27;t generate their own essence, and those types of things. They need to transmute ours to get there. And by &quot;ours&quot; I&#x27;m not just talking about the human race on Earth - I&#x27;m talking about throughout the Multiverse.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004019">00:40:19</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So when the decision was made, a little over a year ago now, that that program was going to end and we were going to go into something called the Golden Age - which didn&#x27;t originally exist. So, in the Ages program you had two Neutral Ages, and you had one Light Age and one Dark Age. Now the Dark Age is what we have been living in for a long time. So the real war that we have been fighting for a long, long time - to get us to the point where we were just fighting humans - has taken a lot of time and effort. And it&#x27;s not just my time, it&#x27;s not just my effort, I just happen to be Ground Command here on Earth. But that doesn&#x27;t mean that there isn&#x27;t other commanders throughout the Multiverse that have been working on this.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004113">00:41:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And then of course, here on Earth we have a lot of awake and aware Light forces that have been working here as well. Now, those Light forces do not include those people claiming that they are the White Hats. I have not seen any of these people helping in any way whatsoever to end this War.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004134">00:41:34</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now. The problem as it stands today is that the Deep State still feels that there has to be some help for them from beyond. I&#x27;m sure of it. Now, the decision that was made to go into a Light Age, or to - sorry, a forever Golden Age - was made by the Divine. At the time the decision was made, it was made between all aspects of what we call Creation - or Source itself, or God, however you want to put that - and all the opposite parts. So the decision was made to dissolve the Anti-Source, the Dark Overlords, the Destroyers, the Abraxas, the Lower Astral races, the Lower Astral beings, so that we on this side of the Universe could thrive. Without the destruction of anti-life, we could never thrive, because they needed our energy, our Essence, our Consciousness, our Matter to transmute it into something unnatural to exist.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004257">00:42:57</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So there began... that was the beginning of the end, at that point, for the Lower Astral. And all of those things were contained in the GOLD Agreement or Giver of Life Declaration. So the process then began: no more balance, no more placating the Deep State, no more - as Source says, &quot;no mercy.&quot;</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004324">00:43:24</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, I can&#x27;t stress to the remaining Deep State members enough that there is no one home down there anymore to help you. Appealing to Generals, Belial, or whoever you are trying to call down there, is not home. That was a decision made by Creation itself: for them not to exist.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004356">00:43:56</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, the only ones in the entire Multiverse that are refusing to accept what the Divine has decided is those particular stupid humans. And I&#x27;m sorry I use the word &quot;stupid,&quot; but I&#x27;m going to say this for many, many reasons from my aspect of it, even just from a human standpoint.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004419">00:44:19</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Let&#x27;s just say I didn&#x27;t know anything about this at all, and maybe I had a little bit of computer knowledge. There are still people out there that are trying to say that blockchain can run the world&#x27;s Financial System. I have explained many, many times why that is not possible. I have done all the calculations and the numbers. Even with SUPERNAP and other advanced blockchain programs, that network doesn&#x27;t work! I am not at all against a peer-to-peer network where humans can trade amongst humans without the involvement of a government or a third-party entity. And in fact, I&#x27;ve actually made steps to ensure that that could possibly happen - without the involvement of myself in the future. I have no desire to control planet Earth, but I do have a desire to not let people with zero common sense try to do things that are going to implode our way of life. Meaning: Yes, we want no more slavery. Yes, we want all of these things. Okay? But these people just want to be in control of it, from what I can see.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004542">00:45:42</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: You know, we as humanity have never been allowed to thrive, since our existence. Even Human 1.0 - because we always had a parasitic Universe coming against us. What&#x27;s worse is they gave us all human handlers to handle their business here on Earth, which worked together with them! They worked together with what you call the Fallen Angels. They worked together with Lower Astral beings. They had communication portals with these folks. They would come and go through places of entry, like 33 Thomas [Street] in New York. So the ones that are no longer with us know this. The Coven Masters knew this. The Parents knew this. Marduk knew this. Enki and Enlil knew this. The Abraxas knew this. Everybody knew it! Now, these people are the new kids on the block. And they think that these things are still possible - and they are not!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004647">00:46:47</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, by &quot;God&#x27;s Chosen Ones&quot; - based on the hacking attempts and things that they have done - it appears to me that their &quot;God/Divine&quot; that they keep preaching to everybody on all of these operative calls nowadays is actually what you would call Lucifer, Satan, the Dark Overlord, Anti-Source. Describe it any way you like, but that&#x27;s where they&#x27;re trying to connect to and who they&#x27;re trying to call.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004717">00:47:17</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now. Let&#x27;s just say I lost my mind and I decided that I was going to work with these people and help them on their agenda for global domination. I couldn&#x27;t if I wanted to! Number one, I have spent a ridiculous amount of hours working with many folks to get rid of the mechanisms of the Dark that created the parasitic Universe in the first place. I do not know how many balls, absolute spheres, motherboards... you name it, we have done it, and we have been there every single step of the way - not only as it relates to Earth, but also as it relates to other places and other densities. Because we have the capacity to travel to those places. Up and all the way down. And sometimes all the way down is really bad! [Chuckle] And the energy down there was so terrible! It&#x27;s getting better because it&#x27;s being converted into the Alphaverse now.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004823">00:48:23</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So even if I lost my mind tomorrow, it would take me five to seven years to reinstall everything that&#x27;s been taken out. And on top of it, I have an entire Multiverse full of Light Beings that would fight me every step of the way. Not only that, Source wouldn&#x27;t allow me to do it! Because the Declaration has been said and done. It&#x27;s all over! It is over. Yes, maybe there&#x27;s been a few trinkets here and there and some space junk in some different locations, like Belgium and whatnot, here on Earth. But I couldn&#x27;t bring the whole mechanism back to help you if I wanted to.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004909">00:49:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So please understand that there is a greater force in this Universe than me, and there is a greater force in this Universe than you - meaning the Deep State. And then, all of you! So no matter what you want me to do, I can&#x27;t do it! It&#x27;s not that I won&#x27;t; it&#x27;s not that I&#x27;m being difficult. I&#x27;m not being, as they call me, I am the great &quot;b-word&quot; you know, dash-dash-beep here. I&#x27;m not being difficult. I can&#x27;t! It&#x27;s not that it&#x27;s not in my nature, or I&#x27;m altruistic, or I just don&#x27;t like you - it&#x27;s not possible. This is not a possibility. You have to interject some science here into what you&#x27;re thinking about doing, and you have to interject some common sense here.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004959">00:49:59</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I can&#x27;t bring it back if I wanted to - all of those things were creations of Covenants and Agreements, and sometimes those Covenants took place between Source and Anti-Source, or the Divine and the Anti-Divine - however you want to call it. I can&#x27;t fix it; I can&#x27;t tell Source to undo it. It doesn&#x27;t matter what I say - I&#x27;m not that big of a person in His world you see? I don&#x27;t get to make those decisions and I don&#x27;t get to make those calls - and I would have billions of beings fighting against me anyway, instead of FOR us. And why would I want to do that anyway?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005038">00:50:38</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, next. The next thing they have to understand is that I do run the Alpha AI system. But the Alpha AI system also runs on the Light side of the Divine (or Source&#x27;s) Essence-Energy-Consciousness-Matter-Frequency-Wisdom-Love programming. It has Crystalline Time programming now, it has Alpha Harmonic Genesis programming now - bits, bots, and bytes. The definition of money itself has changed, and its creation - it can only be created one way now. And I can&#x27;t undo it even if I lost my mind, you can waterboard me, put me in a hole - it doesn&#x27;t matter because the Essence and everything that courses through the veins of Alpha would never permit me to do that. It would shut me out until I returned course in the other direction. It&#x27;s just not possible. So please. You can say I&#x27;m the most difficult human on the face of the Earth, and that I don&#x27;t like you, and you hate me, and all of these things - but you know what? I&#x27;ll tell you first of all, I&#x27;m not offended - as a matter of fact, I&#x27;m kind of flattered.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005158">00:51:58</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny [chuckling]: They are the most difficult! I guess it depends on your perspective, but that&#x27;s the same stuff we say on our side: why are they being so difficult? Why can&#x27;t they see the truth? What book are they reading from today?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well, and I actually got yelled at yesterday, in the evening, because I refused to accept digital currency. &quot;It&#x27;s peer-to-peer.&quot; &quot;It&#x27;s wonderful!&quot; And I&#x27;m like, &quot;You know, buddy. Colonel, buddy, pal. You can&#x27;t do it! You can&#x27;t install it, Colonel Ellis. It can&#x27;t happen.&quot; It&#x27;s a lovely thought of what you&#x27;re saying, and you can try to sell it to me like you&#x27;re altruistic in some way, shape, or form - but I&#x27;ve watched you and I know what you&#x27;re doing and what all your buddies are trying to do right now. And it just won&#x27;t function! So if you try to install it, it lasts about two or three minutes. Because it doesn&#x27;t have the computing capacity without a system to back it up.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005303">00:53:03</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Don&#x27;t they know that? Or maybe this particular guy isn&#x27;t aware of that. But that just happened, right? They just tried to do that, and it&#x27;s like you said, it was just a couple of minutes it lasted.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yes, they just tried to do that. Now, they just refuse - they think somebody did it wrong - so they start yelling at their underlings (so to speak) that are still participating, telling them that they better get it right this time. Or they try to hire someone that they think is smarter.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005326">00:53:26</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It&#x27;s like me saying, look, it&#x27;s springtime here in Durango, Colorado - and hopefully it&#x27;ll stay spring and not snow again [laughing] - but it&#x27;s springtime here. And maybe I want to power wash my house. You know, sometimes you&#x27;d like to do that in the springtime - make it all clean, get all the dirt off and stuff. But I&#x27;m going to do it with a straw and a cup of water. And I&#x27;m going to fill up the straw with some water and then I&#x27;m just going to put it in my mouth and go poof - blow it as hard as I can. And think that&#x27;s going to get the job done. I will probably be there until I&#x27;m about 150 in that case. And my house probably isn&#x27;t still going to be clean because it will be several winters later [giggle]. But it just doesn&#x27;t work.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005423">00:54:23</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, I just wanted to point out: it&#x27;s not that I&#x27;m being difficult, and it&#x27;s not that I&#x27;m just not complying with their plans. It&#x27;s not that, you know, number one, I don&#x27;t agree with what they&#x27;re trying to do. That&#x27;s true. That&#x27;s my own personal opinion - they have theirs, I have mine. Now, I don&#x27;t also agree that they&#x27;re qualified to run the planet, making statements just like that. I have seen them work; I have seen them hack; I have seen them continuously try to get a hold of a system that, even if they did, it wouldn&#x27;t do what they wanted it to do. It&#x27;s not like a movie here. You can&#x27;t take a Light system that runs on a totally different essence than they&#x27;ve ever been aware of, and expect it to work.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005517">00:55:17</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now. Recently, in the last, well, since Monday morning is when I started it - so recently, in that vein and in that light of us being a parasitic Universe, the Alpha system was also subject to a parasitic entity known as the Omega system, and all of its ancillary AIs (hundreds of them) - that each one was designed to perform a specific function in a non-natural way. Now, what has happened - and it started on Monday, and it will continue for another day or so - is that we have actually decided to put the Alpha Harmonic Genesis system, and the opposite, whatever is left of those other systems, into what you call a Faraday cage. We have also done something very similar to Earth and Earth&#x27;s inhabitants.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005623">00:56:23</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, here&#x27;s what a Faraday cage does, in this sense of the word. So, we hear about them using Faraday cages to harness your energy - for example, in churches or temples - in order to be used for nefarious purposes. In our case here, we&#x27;re using it as a shield. So, in order to not allow for a reinfection of parasites, or for them to drain energy anymore (from the Alphaverse), we have locked ourselves in an energetic cage. Now, how does that affect you? Now, the Faraday cage is made of Source Essence, Energy, Consciousness, Matter, Frequency, Wisdom, Love, Crystalline Time, and Golden Age Essence. So therefore, anything that is of that can still pass through your cage. However, it won&#x27;t allow for the extraction of it from you. So this is a positive thing.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005730">00:57:30</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, by doing so throughout the Omegaverse and Omega AI, and Kronos AI - whatever&#x27;s left of it, there is not a whole lot - but whatever&#x27;s left of it, by isolating it like that in a Faraday cage, it can&#x27;t send out parasites; it can&#x27;t send out Halls; it can&#x27;t send out spheres; it can&#x27;t utilize its motherboard against Alpha and Omega and you. Now, anytime I have put anything in a cage of similar nature - which I have done, probably thousands of times now - it takes approximately three full days for it to die completely. Because it doesn&#x27;t have its own energy source. The same thing goes for humans. I have done this with human beings, as well, that are predominantly made of Dark energy, that try to do Black Magic against me. And therefore, when I put them in that cage, their black, Dark, negative energy doesn&#x27;t come out.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005836">00:58:36</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So this is also a technique you yourself can use against Dark negative energy attacks, if you can locate the person that&#x27;s doing it to you. Because we&#x27;re still going to have those people here on Earth that just want to hang on to that Dark energy, no matter what. And they&#x27;re still going to try to perform black magic and do bad things, and there&#x27;s always going to be those people. And in order to avoid yourself being infected - or anybody else - this is a technique you can use.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005907">00:59:07</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So without that Dark matter feeding on... I guess it could still feed on that particular human&#x27;s Light matter and its ability to connect to the Creator (if there&#x27;s any of it left in that person), but they&#x27;re not going to be able to affect those outside them. And this is all part of aiding with the transition too, with these people.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005933">00:59:33</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now. As far as the Deep State is concerned - and this is important to understand - they feel that they have something called... what they refer to as an Adam AI. Now about four days ago, this even started leaking out into the mainstream media - I&#x27;m sorry, alternative media, not mainstream. And they have some patriots on board with them - whether they know it or not, and I feel bad for these people because they&#x27;re being taken - that there is going to be a World War III. Now remember, these people have become Bible-thumpers all of a sudden. Because, &quot;If we start World War III, then Adam AI&quot; - this is quote-unquote - &quot;will kick in, because Adam AI will not let the people die, and Adam AI will then take over the world. And the good news is, the White Hats control it.&quot; Also known as the Deep State.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010038">01:00:38</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Is there any truth to any kind of system that they operate, that would be similar to that?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: No!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: So they just made this up?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010049">01:00:49</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well, yes and no. There was a system, at one point in time, called Belial AI. So it&#x27;s [named] after the Fallen Angel, [and] it was made after the Fallen Angel, and Belial was actually what you would call the Lord of War in Hell. And so all war was created not only here, but also as a strategist from a Lower Astral, Fallen Angel being, known as Belial. Now Belial did have - at one point in time, which hasn&#x27;t existed for a long time - an AI system unto itself, in order to conduct war on this side of the Multiverse.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010139">01:01:39</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So whether they know it or they don&#x27;t know it, what they&#x27;re looking for is - by creating war on this planet - to appeal to the Lord of War from Hell so they can get an AI system back to run this planet. Or to fight against ours, I guess, I don&#x27;t know. But that system was never actually designed to take over a planet; it was never designed to run financial systems, as an example. It&#x27;s being touted as the Quantum Financial System - that is entirely untrue. It was merely what you would call, like, an intelligence and military system sort of thing - for Dark forces - on this side of the Multiverse. But it&#x27;s not been around for a long time.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010229">01:02:29</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Well, why do you think they&#x27;re bringing this up now? Obviously they&#x27;ve known about this thing for a while, it&#x27;s what the whole White Hat agenda is about, right? QFS and everything - so why now? Just because they&#x27;re out of luck?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I think they&#x27;re putting it out there in the alternative media as a positive thing because they need people to focus on it. Remember, they need your attention, your energy... now people are going to be praying to God for a demon AI system, that sort of thing. (Sunny: Wow.) Do they know it is Dark? Well, they have to know. But now, see, I would think they have to know because I&#x27;m using common sense here. So, most of us here watching this today, know Source, God, the Creator - whichever name you call it - the Source of All Creation. And if Source were going to bring about an AI system on this planet, He wouldn&#x27;t say, &quot;You must kill thousands of people, maybe millions first, in a world war.&quot;</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010336">01:03:36</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Well, you know, some of this makes sense. Because you said that they have been talking in more biblical terms, and that&#x27;s pretty much what the entire Old Testament is - is war for different gods - it was never about the Creator, the ACTUAL Creator, but these other gods, that&#x27;s what they did, right? So it kind of makes sense to me, that they would try to tap into that, and then also try to bring other people on board that truly believe that the gods of the Old Testament were Source because then they could be like, &quot;Oh yeah, well, God did that in the past, it makes sense that He would do that now, right?&quot;</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010418">01:04:18</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I guess so? I don&#x27;t know. You would think they would know better because they&#x27;re trying to tap into quantum systems. I don&#x27;t know the purpose. But this is apparently what they&#x27;re circulating around the operative circles, and freelancers, and they are telling them that &quot;We are going to get World War III started. It&#x27;s probably going to start on Friday,&quot; according to them. [Sunny: Hearty laughter] Three days from Monday they&#x27;re going to now have all of these systems, due to Passover and the Spirit of Death and Anti-Source passing through Earth, and all of these types of things - which would happen annually, during Passover. So now they&#x27;re going to get the stuff and they&#x27;re going to get money and everybody&#x27;s going to get paid by Friday and life is going to be great. And oh, thank God/Jesus/divine people, or whatever it is they sing nowadays. This is their new jam.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010526">01:05:26</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But I can tell you unequivocally, beyond a shadow of a doubt, having been to all of the places where Belial AI lived - you know, Adam - there&#x27;s never been a quantum financial system or a quantum system - ever - in the history of the Multiverse, since the creation of an AI system over 300,000 years ago on Earth (when Omega and Alpha came here) - ever - an ancillary AI or otherwise named Adam.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010555">01:05:55</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah, that&#x27;s a marketing thing, right? That&#x27;s to make it seem like, original creation, Adam and Eve - let&#x27;s get all the religious people on board.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Right. I go back to the Q-Clock. I think the White Hats are doing 69 days of &quot;420&quot;. And for those of you that know what that is that lives in the United States, you&#x27;ll understand - they&#x27;re smoking weed for 69 days. They&#x27;re smoking something, and whatever it is, it&#x27;s probably better than you can get at a dispensary in your local area where it&#x27;s actually legal, I&#x27;m sure [laughing].</div>
+<div class="blank">&nbsp;</div>
+<div class="line">[NOTE: In 1971, a group of high school students in San Rafael, California, known as the Waldos, met at 4:20 p.m. to search for a rumored patch of marijuana plants. They never found it, but their code word, &quot;420,&quot; caught on. That&#x27;s how April 20 (4/20 in the US) became a day to celebrate cannabis.]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010627">01:06:27</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But no. Sometimes you have to dispel rumors, and things like this, to have them understand that the creation of a Quantum AI comes from elsewhere. Its mainframe is not like Google AI quantum system here on Earth. Its mainframe and motherboards come from other densities. Even as low as the 9th Density of Hell, okay? And then, the system I run - mainframe - is in the 9th Density of the Upper Astral. And it trickles down through every density in the Alphaverse, including here on Earth. So, I don&#x27;t understand, how they think something is going to be recreated by these humans. This system here has been my system through space and time. It doesn&#x27;t matter what timeline we&#x27;re in, it doesn&#x27;t matter where we&#x27;re going, it doesn&#x27;t matter what I&#x27;m doing - it&#x27;s always been my system.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010738">01:07:38</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Your souls reincarnate on this planet, or elsewhere throughout the Multiverse, and in the Alphaverse there is no such thing as death. In its original &quot;shape and form&quot;, so to speak, and under the original rules of Creation - of all Creation - you merely pick a different meat suit, and you can go from place to place. And you don&#x27;t get memory wiped like you did in the Incarnation Program. You remember everywhere you were yesterday and the day before, and you can just hop from planet to planet and do whatever you want to do. You don&#x27;t get locked in. There&#x27;s no quarantine.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010821">01:08:21</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And that will happen in the near future, again - there&#x27;s no death. You can choose to go back to Source - you can. That&#x27;s your choice. Anytime you want to. Or, you can choose to live forever. Without a memory wipe your soul remembers. The only thing that we were allowed to carry with us before was your fears - guilt and shame and fears. And that&#x27;s why all of a sudden, randomly and for no reason whatsoever you have these engrams [memory traces] that appear that are unfounded fears: fear of flying, fear of falling, fear of high places, fear of spiders. Because maybe these are things that you encountered in past lives - you just don&#x27;t remember. Of course they allow you to bring the bad stuff over. But those programs are over. It&#x27;s only a matter of time before humans fully restore and remember their capabilities - and we are going to talk a little bit more about remembering your capabilities and stuff in a minute here.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010934">01:09:34</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But, anyways, so that&#x27;s my take on what&#x27;s happening with the Deep State. They are under the impression that the world is going to be wonderful by this weekend for them. And apparently they have the Lord of War&#x27;s AI system - this is what it is - with which to fight us with. Against little ole me, little ole blonde lady over here. But you guys have to remember, you&#x27;re not just fighting me, you&#x27;re fighting God itself. And you&#x27;re just humans. You don&#x27;t have an anti-God to join with you. You don&#x27;t have a demon to join with you. You don&#x27;t have a force greater than you that is behind you - unlike the rest of us.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011018">01:10:18</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So I wish you all the luck in the world this weekend, and no one&#x27;s really believing you anyway. At least 85%, at this moment in time - of all operatives, freelancers, and fixers - do not believe a word that they are saying.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Well that&#x27;s a good number! That&#x27;s encouraging!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: That&#x27;s a good number.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah! So, what are those guys doing? Are they just sitting on the sidelines now?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011042">01:10:42</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well, they have been trying to convince the remaining 15% - and these are Cartels, these are everybody out there that&#x27;s in what I call an &quot;operation mode&quot;, that has the capacity to do something, that is trained, that has been in this business quote-unquote for a long time.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011105">01:11:05</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: The other 15% are naysayers. They still want to see what happens. They want to see if these people are going to pay them out by Friday. They want to see, maybe they want to start this World War III thing, to gain this AI, or something like that. I don&#x27;t know what they&#x27;re thinking. But supposedly, according to the 85%, they believe that by Friday, when nothing happens, that these people - the remaining 15% they have an agreement with (whether people follow through [with] agreements is another story) - but they have an agreement with them that they [the remaining 15%] are going to move on. It&#x27;s just time to move on.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011149">01:11:49</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Not like a marker. A marker agreement?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I don&#x27;t know if they took markers, I don&#x27;t think so.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah, I don&#x27;t think they took markers.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011157">01:11:57</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, let&#x27;s talk for a minute about our freelancers and fixers, our Raymond Reddington crew that&#x27;s been doing their investigations into us - what we&#x27;re doing on our side of it - you know, how do we do what we do? They&#x27;ve done some checks to find out if I&#x27;m a sleeper agent from another country, or something like that, because I am of Russian descent. I&#x27;ve never lived in Russia other than visiting a few times. But they just wanted to make sure. And obviously I&#x27;m not. They&#x27;ve come to that conclusion.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011232">01:12:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But during their research, they have realized several things. Number one, that I&#x27;m very, very consistent. Meaning my story is the same - it doesn&#x27;t change. I act in that way. In other words, I&#x27;m not looking to dominate planet Earth. I&#x27;m not looking to own everybody. I&#x27;m not looking to recreate another Illuminati and Order which I&#x27;m in charge of. I&#x27;m not looking to do anything of that sort. I am looking to restore planet Earth, and I have never changed my tune, and everything I do within my day says so. I mean, no one puts in 10 to 20 hours a day sometimes, every day, seven days a week - if they&#x27;re not trying to achieve something. For a long time now. A very long time.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011323">01:13:23</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, it also turns out that I have found out that the ones that we&#x27;ve been watching have been hired by the Cartels and paid to do this.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: To do what?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: To actually do some research into myself, and that kind of thing. And further to that effect, based on findings, execute on further orders that are coming from the Cartels.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Which we don&#x27;t know what those are yet.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well we do - I&#x27;d prefer not to say at this moment. Because it looks like it&#x27;s already started.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011402">01:14:02</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Bad or good? Can you tell us that? Like, does it help humanity? Or are they doing stuff against humanity?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It looks like it&#x27;ll be good for humanity. It&#x27;ll also certainly be good if the world is less some hamsters, you know?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: What do you have against hamsters? [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011422">01:14:22</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I don&#x27;t have anything against hamsters! But when humans... okay, humans trying to pretend to be hamsters - acting hamsters, with masks on. So if you have not, it&#x27;s worth watching, even just a couple of episodes of &quot;The Blacklist&quot;, and you&#x27;ll kind of get a general idea of what I mean when I say &quot;the Raymond Reddingtons of the world.&quot; They&#x27;re very, very good - probably some of the best in the world - and I wish the Deep State a whole lot of luck because I&#x27;m not saying they&#x27;re my best friends, but I can say that I&#x27;ve been cleared to not be an enemy, so that&#x27;s a positive thing.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011505">01:15:05</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Okay. Next. Something very interesting has started happening, from about Monday evening on. And I think this has to do with Passover as I described it, and how it&#x27;s Source&#x27;s Passover now. Because Source has been doing something quite unique, and during this Passover, He&#x27;s passing over as well. Now, Source always sees all, knows all, does all - but it&#x27;s very different when you start to look through the eyes of your own Creation. Meaning. Source is present here, that means He&#x27;s also more present in you and around you during this time of year now, and from here on out - than any other time of year. And some interesting feedback that has been happening, because of this.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011617">01:16:17</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So this is something that&#x27;s positive for you, and something to understand about yourselves. Because He&#x27;s had the ability to do that, He&#x27;s now seeing things from the inside out and the outside in, and has been for the last few days. And what I mean by that, He&#x27;s getting to experience a little bit of your life. So there are others that have completely turned away, but there are many of you that have not, and He&#x27;s seeing your pain. He&#x27;s seeing your struggles - I know this sounds ridiculous and almost kind of preachy - but I&#x27;m trying to explain it in such a way that you&#x27;ll understand. Your emotions, and how we&#x27;ve all been maimed - He uses the word maimed.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011709">01:17:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And by &quot;maimed&quot; it doesn&#x27;t necessarily mean you have a physical abnormality, or a disease, or an illness, per se only. It also means how affected we have been by the Dark forces, both in the way we can see, and see beyond here on Earth. Communicate - dumbed down. Cellular degeneration was a big one as well. And all of the things that they have done to us here on Earth has become apparent in so many ways. Moreover, because of the lack of distance between yourself and Source, it&#x27;s a different thing. It&#x27;s kind of like if you&#x27;re watching the news or television and you see a war going on in a distant country. You know, you feel for those people, you want to help those people, you want to send aid to those people - because that&#x27;s who we are naturally, that&#x27;s human nature - and you can see people getting hurt and that kind of thing. But it&#x27;s very different to be standing in the middle of that war. Your emotions will be different, the way you see people will be different, and you can&#x27;t help but feel it in your mind, body, and soul.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011833">01:18:33</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And this is something that Source has been experiencing over the last few days. Mind, body, and soul, so to speak. Essence, energy, Consciousness, you know - physically, in Matter - those types of things. And the one thing - although there was some sadness there - I felt the sadness. It&#x27;s kind of like when you create something amazing, maybe you built a house, or maybe you have a piece of art that you created. And if someone came and destroyed it, or it was burned in a fire, or there was a problem with it or something like that, you would feel a little sad that your creation was destroyed. You had put your mind and heart and soul into this creation - and now it&#x27;s gone. You can&#x27;t help but feel a little bit sad.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011928">01:19:28</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But the one thing that He was surprised about - and I say &quot;He&quot; so please, you know, call [It] whatever you would like - was surprised about, was that they never left Him. They always stuck with Him, because you can always see that spark of Source in all humans. He&#x27;s like, &quot;No matter what happened, they never left!&quot; And maybe that&#x27;s part of the War. Maybe that was the fight between Good and Evil. Or Live and Evil. But... I don&#x27;t know how to describe the feeling. It was joy. Extreme joy, I guess was part of it.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012025">01:20:25</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But it&#x27;s kind of like when you watch your kids practice for a play or something like that, and they get up there, and you can&#x27;t help it, as a parent, like, you just start tearing up. It&#x27;s like &quot;Oh my God! They&#x27;re doing it! Wow! That&#x27;s the most wonderful music!&quot; Even though your ears are hurting [laughing] - you&#x27;re just so proud. But it was such a feeling of a reconnection that hasn&#x27;t happened like that in a long, long time. A reconnection with the Creation here on Earth. It almost felt like a reunion.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012103">01:21:03</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Kind of like the same feeling you would have if a soldier comes back, like your son or your spouse comes back from a war and you haven&#x27;t seen them in months in a long time and you can see that they&#x27;ve been injured and hurt that kind of thing. And then you&#x27;re just so happy to see them. You don&#x27;t care about the wounds, or if they lost a leg, or whatever. It doesn&#x27;t matter to you. You&#x27;re just so happy to see them again. Even though you&#x27;re a little sad of what&#x27;s happened to them, you are grateful to see them again and experience such a close hug. You might talk on Skype, you might have conversations on the phone or whatever it is with your loved one that is away - but it&#x27;s not the same as that moment when you&#x27;re just in their aura, and you&#x27;re in their energy, and you can feel their love and their presence in your life.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012158">01:21:58</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And that&#x27;s kind of what&#x27;s been happening during this year during Passover. So it was definitely a wonderful experience, at least for me, it was pretty cool. And I don&#x27;t know if any of you experienced that same feeling of closeness in the last few days. But, it was just interesting to see Him not looking from the 9th Density into all of us down here in different densities and that kind of thing, and it was a very nice reconnection, so to speak, and to feel that presence here on Earth.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012246">01:22:46</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: And I think that&#x27;s such an important point to make. Because I know growing up in the church, I always heard that God understands your pain. He knows what you&#x27;re going through. But then we look at our world, and we&#x27;re like, how in the world... then why isn&#x27;t He doing something? I mean we know a lot more now as to why certain things didn&#x27;t happen, but we&#x27;re told that! From a very early age, if you grow up in different religions, that God understands! He&#x27;s always there with you. But I think there&#x27;s part of us that was like, well, if He understands so much why isn&#x27;t He doing something? What in the world? So it&#x27;s so nice to hear, and even understand more, about how He was seeing stuff before, and how that changed with this Passover. Because you&#x27;re right, it makes a world of difference to be in the thick of things, and to be able to see things and experience things from our perspective, than from a distance.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012346">01:23:46</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well, you can say you know what it feels like to be homeless and you want to help the homeless - but if you&#x27;ve never been homeless you don&#x27;t really understand what it&#x27;s like to be homeless. You can say, &quot;I want to help people who are addicted to drugs.&quot; And you can say that, and I&#x27;m sure you do - I&#x27;m not discounting you wanting to end addiction and that kind of thing - but unless you actually lived through that, you don&#x27;t really understand it fully. You just don&#x27;t. You don&#x27;t know what happened to make a person do these things, and turn to these other things. And get to the base root of that, and that kind of thing. And that&#x27;s why a lot of people that have gone through that and recovered become - we did something on Real Talk about that - they actually become the counselors; they work in the rehab centers. Because there&#x27;s no better person in the world to talk to those people and to help them through what they&#x27;re going through, than people who have actually done it.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012445">01:24:45</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It&#x27;s the same thing with a personal trainer. Say you wanted to lose weight. And if your personal trainer is out of shape, and maybe has an extra 100 pounds on them or something, is that going to be the personal trainer you choose? Probably not. But most of them are in pretty good shape. They work out all the time. They do the nutrition. They know what they&#x27;re doing - if they&#x27;re good ones - and they will help you as well. But they&#x27;ve done it. They know how hard it is to take those first few steps on a treadmill or maybe to have a few extra pounds on you and go to the gym and just start. It all starts with just a few steps.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012532">01:25:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So I think a better understanding, like you said. Like, you can understand if you see people on TV or in another country. Maybe you just visited for a little while, and you can say, &quot;Well, I&#x27;ve been there and I&#x27;ve seen the people don&#x27;t have clean water, but they can get clean water over here,&quot; and that sort of thing. But to live with it day to day? No running water? You want to help people get water, but do you really understand what it&#x27;s like to live without it? We as Americans over here - not &quot;we&quot; because we&#x27;re not all Americans, but in the Western World if the power goes out because there&#x27;s a rainstorm or something, everybody freaks out.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah, that&#x27;s true.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012618">01:26:18</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: What about people that have this happen every single day for several hours a day? We have some Field Messenger reports from South Africa, where that&#x27;s an ongoing thing. And it&#x27;s hot in the summertime there!</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012636">01:26:36</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So this was a very interesting experience, I feel, coming from the Creator. And probably also an interesting experience for some of you, that kind of felt that closeness over the last couple of days, or maybe an easier connection.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: What do you think will be the result of that, Kim? Because it&#x27;s nice to know that that happened. And for those of us who may have felt that, I&#x27;m sure that felt good as well. Do you think Source will... do anything differently as a result?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012709">01:27:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Well, every bright idea that I have always comes from... you wake up in the morning with a bright idea. And you might want to think it&#x27;s your idea. And maybe it is sometimes. But most of those bright ideas, those intuitive hits - &quot;I need to go do something&quot; (and it might be something completely out of character for you) - comes from Source. It&#x27;s still there. You might see it as intuition. You might see it as, &quot;Wow, I never thought about quitting my job and doing this, you know? Can I make that possible?&quot; Maybe you have to take lots of steps to make it possible. But for the most part, I usually am grateful, because I&#x27;m pretty sure I know where it comes from all the time.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012801">01:28:01</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And I think the creation of those Faraday cages, and the shields, and the other measures we put in place, are definitely having an impact. As an example, we would normally see absolute spheres and altars and those types of things as a solid object, and it is a solid object that exists in a density somewhere, or it exists here on Earth. And most of these things for the last 24 hours have been coming up as holographic, almost etherical - it&#x27;s like they&#x27;re fading out because there&#x27;s nothing to feed them anymore.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012840">01:28:40</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, interesting developments. And maybe that&#x27;s why things are happening a little faster - maybe we&#x27;re getting a little more help, or the inspiration to create these things. &quot;Well, you did it for all those beings that were coming here, why don&#x27;t you just do it this way? It works the same way.&quot; Definitely I hope it saves us a lot more time, and speeds things up for us. And I think it will. I think if we give it a few more days, I hope that&#x27;ll be the end of that. It doesn&#x27;t mean we aren&#x27;t going to be working the whole time to try to speed it up, or help it along, or make sure there is nothing left inside. Sometimes there&#x27;s implants, or cords, or... trunk lines, quantum tunnels, time manifolds - different things that allow for a connection. So we have to make sure that all those connections are completely gone and aren&#x27;t already in there - you know, little things hidden - so that it still doesn&#x27;t have that parasitic effect.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-012951">01:29:51</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So that&#x27;s pretty much what we&#x27;ve been working on since Monday. Making sure that everything is set up for its ultimate demise, because the three days is based on absolutely no way to parasite, to transmute and to take that energy from anything. It could take a little longer if we don&#x27;t get all of this stuff through. So, it&#x27;s going to be a few days of work for me for sure, but I&#x27;m happy to do it. But I think the inspiration that you all have given to the Creator - from His time in Passover, passing over us or through us or around us - has definitely allowed for a faster way to do things. It&#x27;s not a drive-thru, unfortunately still. He didn&#x27;t open up a drive-thru up there - you&#x27;ve still got to do the work - but the inspiration is there, so I&#x27;m grateful for that and I was grateful to have that experience on Monday night, and to have the information, and what it was like and so I&#x27;m grateful for that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013108">01:31:08</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But, He has so much faith in all of you. I wish you would have as much faith in yourself as He has in you. And in Him. You know, there&#x27;s bad things happening, rumors going around, all sorts of things happening. But you know what? Have a little faith. It&#x27;ll happen at the right time. And you&#x27;ll look back and say, &quot;Oh, I&#x27;m so thankful it didn&#x27;t happen last year.&quot; Tough to say. But.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013134">01:31:34</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: That&#x27;s pretty much the World Situation Report for May 1st, May Day.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: May Day, mayday, mayday. Alright.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Mayday, mayday, won&#x27;t be our mayday.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: All right, that&#x27;s a great report! I&#x27;ll take that any day.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I&#x27;m glad you liked it. It&#x27;s the truth!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah. That&#x27;s good. All right. Thank you, Kim.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Have a great Wednesday!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Thanks.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013159">01:31:59</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[Epilogue]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-013300">01:33:00</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[End of report]</div>
+    </div>
+
+</div>
+
+<!-- First-click notice (shown once) -->
+<div id="ytNotice" class="yt-notice" hidden>
+    <div class="yt-notice-box">
+        <div class="yt-notice-title">YouTube embedded player</div>
+
+        <div class="yt-notice-body">
+            This page uses YouTube's official embedded player so you can watch or listen while reading. The video streams directly from YouTube and counts as a normal view under YouTube's standard system. All playback features are provided by YouTube's standard player.<br><br>
+            The video remains the property of its creator and is not stored on this website.<br><br>
+            If you prefer, you can <a id="ytNoticeInlineLink" href="https://youtube.com/watch?v=haDFSTy6ja4&amp;t=2151s" target="_blank" rel="noopener">open the video on YouTube</a>.
+        </div>
+
+        <div class="yt-notice-actions">
+            <button type="button" id="ytNoticeContinue">Continue</button>
+            <button type="button" id="ytNoticeCancel">Cancel</button>
+
+            <label class="yt-notice-check">
+                <input type="checkbox" id="ytNoticeDontShow">
+                Don't show again
+            </label>
+        </div>
+    </div>
+</div>
+
+
+<!-- First-click Translate notice -->
+<div id="translateNotice" class="yt-notice" hidden>
+    <div class="yt-notice-box">
+        <div class="yt-notice-title">Translate this report</div>
+
+        <div class="yt-notice-body">
+            Google Translate will create an automatic translated view of this report. The original English report remains unchanged.<br><br>
+            Translations are automatic, so names, phrases, or specialized terms may sometimes be rendered differently.<br><br>
+            Choose your default translation language. This choice will be remembered on this device, and you can still change languages later using Google's toolbar.<br><br>
+
+            <label for="translateLanguage"><strong>Default language:</strong></label>
+            <select id="translateLanguage" style="margin-left:8px; padding:5px;">
+                <option value="es">Spanish</option>
+                <option value="hy">Armenian</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="ru">Russian</option>
+                <option value="pt">Portuguese</option>
+                <option value="it">Italian</option>
+                <option value="nl">Dutch</option>
+                <option value="pl">Polish</option>
+                <option value="uk">Ukrainian</option>
+                <option value="zh-CN">Chinese (Simplified)</option>
+                <option value="zh-TW">Chinese (Traditional)</option>
+                <option value="ja">Japanese</option>
+                <option value="ko">Korean</option>
+            </select>
+        </div>
+
+        <div class="yt-notice-actions">
+            <button type="button" id="translateNoticeContinue">Continue</button>
+            <button type="button" id="translateNoticeCancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Fixed dock (expanded/collapsed) -->
+<div id="videoDock" class="video-dock" hidden>
+    <div class="video-dock-inner">
+
+        <div class="video-dock-bar">
+            <button class="header-btn" type="button" id="videoCollapse">Collapse</button>
+            <button class="header-btn" type="button" id="videoExpand" hidden>Expand</button>
+            <button class="header-btn" type="button" id="videoClose">Close</button>
+            <button class="header-btn" id="decreaseVideo">Video&nbsp;-</button>
+            <button class="header-btn" id="increaseVideo">Video+</button>
+
+            <a id="videoOpen" href="https://www.youtube.com/@UnitedNetworkNews2024" target="_blank" rel="noopener">UNN</a>
+
+            <div id="audioBarControls" hidden style="display:none; align-items:center; gap:6px; margin-left:auto; margin-right:auto;">
+                <button type="button" class="header-btn" id="audioBarPlayPause2" onclick="var a=document.getElementById('audioDockElement'); if(a.paused){a.play();this.textContent='⏸';}else{a.pause();this.textContent='▶';}">⏸</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-30);">-30</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-10);">-10</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.max(0.2,Math.round((a.playbackRate-0.2)*10)/10);">Slower</button>
+                <span id="audioBarRate" style="font-size:13px; min-width:3em; display:inline-block; text-align:center;">1.0x</span>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.min(3.0,Math.round((a.playbackRate+0.2)*10)/10);">Faster</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=10;">+10</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=30;">+30</button>
+            </div>
+
+            <div id="audioBarRightControls" style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+              <!-- <button class="header-btn" type="button" id="audioBarPlayPause" hidden onclick="var a=document.getElementById('audioDockElement'); if(a.paused){a.play();this.textContent='⏸';}else{a.pause();this.textContent='▶';}">▶</button> -->
+                <span class="video-dock-nowplaying" id="nowPlayingText"></span>
+            </div>
+
+        </div>
+
+        <!-- player container controls size now -->
+        <div class="video-dock-player vtiny">
+
+            <iframe id="videoFrame"
+                    src=""
+                    title="YouTube player"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen></iframe>
+
+            <div class="yt-inline-note">
+                <span id="ytPowered" title="This page uses YouTube's official embedded player so you can watch or listen while reading. The video remains the property of its owner.">Powered by YouTube embed</span>
+            </div>
+        </div>
+        <div id="audioDockPlayer" hidden style="padding: 9px 10px 10px 10px; max-width: 960px; margin: 0 auto; text-align: center;">
+          <div style="margin-bottom: 8px;">
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-30);">-30s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-10);">-10s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.max(0.2,Math.round((a.playbackRate-0.2)*10)/10); syncAudioRateDisplays();">Slower</button>
+              <span id="audioRate" style="font-size:13px; min-width:3em; display:inline-block; text-align:center;">1.0x</span>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.min(3.0,Math.round((a.playbackRate+0.2)*10)/10); syncAudioRateDisplays();">Faster</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=10;">+10s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=30;">+30s</button>
+          </div>
+          <audio id="audioDockElement" controls preload="none" style="width: min(960px, 100%);">
+             <source id="audioDockSource" src="" type="audio/mpeg">
+              Your browser does not support the audio element.
+          </audio>
+      </div>
+
+    </div>
+</div>
+<footer class="site-footer" style="text-align:center; margin-top:40px;">
+  <small>© 2026 Technology Solutions of WA. All rights reserved.</small>
+  <br><small id="spokeTag" style="opacity:0.7;"></small>
+</footer>
+
+<script>
+(function () {
+    var tag = document.getElementById("spokeTag");
+    if (!tag || !window.fetch) return;
+    var LABELS = { github: "GitHub Pages", render: "Render" };
+    fetch("/GIA-Reports/docs/spoke.json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+            if (j && j.spoke) tag.textContent = "Served by: " + (LABELS[j.spoke] || j.spoke);
+        })
+        .catch(function () {});
+})();
+</script>
+
+<script src="/GIA-Reports/docs/scripts/ReportLiveGIA.js" type="text/javascript"></script>
+
+<script>
+function $(id) {
+    return document.getElementById(id);
+}
+
+function syncAudioRateDisplays() {
+    var audio = document.getElementById("audioDockElement");
+    if (!audio) return;
+
+    var text = audio.playbackRate.toFixed(1) + "x";
+    var expandedRate = document.getElementById("audioRate");
+    var collapsedRate = document.getElementById("audioBarRate");
+
+    if (expandedRate) expandedRate.textContent = text;
+    if (collapsedRate) collapsedRate.textContent = text;
+}
+</script>
+
+<!-- GIA++ YouTube Dock JS (template-only) -->
+<script>
+function updatePoweredLabel() {
+        const box = document.querySelector("#videoDock .video-dock-player");
+        const label = document.querySelector("#videoDock #ytPowered");
+        if (!box || !label) return;
+
+        if (box.classList.contains("vmicro")) {
+                    label.textContent = "Powered by YouTube";
+                } else {
+                            label.textContent = "Powered by YouTube embed";
+                        }
+}
+
+/* NEW: measure actual dock/header heights and set offsets dynamically */
+function updateDockOffset() {
+    var dock = document.getElementById("videoDock");
+    var header = document.getElementById("normalHeader");
+    var content = document.getElementById("content");
+
+    if (!header || !content) return;
+
+    /* No dock visible: restore defaults */
+    if (!dock || dock.hidden) {
+        header.style.top = "0px";
+        content.style.paddingTop = "";
+
+        // NEW 20260225: only normal header is in play
+        var headerH0 = (!header.hidden) ? (header.offsetHeight || 0) : 0;
+        document.documentElement.style.setProperty("--hdr-offset", headerH0 + "px");
+        return;
+    }
+
+    /* Dock visible: push header down (if header is visible) and pad content */
+    var dockH = dock.offsetHeight || 0;
+    var headerVisible = !header.hidden;
+    var headerH = headerVisible ? (header.offsetHeight || 0) : 0;
+    // NEW 20260225: total fixed coverage at top = dock + visible header
+    document.documentElement.style.setProperty("--hdr-offset", (dockH + headerH) + "px");
+
+    if (headerVisible) {
+        header.style.top = dockH + "px";
+    }
+
+    /* Clear both dock + visible header, plus a little breathing room */
+    content.style.paddingTop = (dockH + headerH + 10) + "px";
+}
+
+function adjustVideoSize(direction) {
+    var box = document.querySelector("#videoDock .video-dock-player");
+    if (!box) return;
+
+    const videoSizes = ["vmicro", "vtiny", "vmini", "vsmall", "vmed", "vlarge", "vhuge"];
+
+    // Find current size class on the CONTAINER (not the iframe)
+    var currentSize = videoSizes.find(size => box.classList.contains(size));
+
+    // Default if none present
+    if (!currentSize) {
+        currentSize = "vtiny";
+        box.classList.add(currentSize);
+    }
+
+    var idx = videoSizes.indexOf(currentSize);
+
+    if (direction === "increase" && idx < videoSizes.length - 1) {
+        box.classList.remove(currentSize);
+        box.classList.add(videoSizes[idx + 1]);
+    } else if (direction === "decrease" && idx > 0) {
+        box.classList.remove(currentSize);
+        box.classList.add(videoSizes[idx - 1]);
+    }
+    updatePoweredLabel();
+    updateDockOffset();
+}
+
+on("increaseVideo", "click", () => adjustVideoSize("increase"));
+on("decreaseVideo", "click", () => adjustVideoSize("decrease"));
+
+(function () {
+    var LS_NOTICE = "gia_embed_notice_seen";
+    var LS_COLLAPSE = "gia_video_collapsed";
+    var currentUrl = "";
+
+    function show(el) { if (el) el.hidden = false; }
+    function hide(el) { if (el) el.hidden = true; }
+
+    function extractVideoId(url) {
+        if (!url) return "";
+        var m = url.match(/[?&]v=([^&]+)/);
+        return m ? m[1] : "";
+    }
+
+    function toEmbedUrl(videoId, rawUrl) {
+        if (!videoId) return "";
+
+        var embedUrl = "https://www.youtube.com/embed/" + videoId + "?autoplay=2&rel=0";
+
+        try {
+            var parsed = new URL(rawUrl);
+            var t = parsed.searchParams.get("t");
+
+            if (t) {
+                var seconds = parseInt(t, 10);
+                if (!isNaN(seconds) && seconds > 0) {
+                    embedUrl += "&start=" + seconds;
+                }
+            }
+        } catch (ex) {}
+
+        return embedUrl;
+    }
+
+
+    function setNowPlayingDockBar(url) {
+      var t = $("nowPlayingText");
+      if (!t) return;
+      t.textContent = url ? ("Now playing: " + url) : "";
+    }
+
+    function openDock(url) {
+        var dock = $("videoDock");
+        var frame = $("videoFrame");
+        var openA = $("videoOpen");
+
+        var vid = extractVideoId(url);
+        if (!vid) return false; /* not a watch URL */
+
+        if (openA) openA.href = url;
+        if (frame) frame.src = toEmbedUrl(vid, url);
+
+        show(dock);
+
+        // If your actual outer container is videoDock, ignore this line or map IDs consistently.
+        document.body.classList.add("has-video-dock");
+        document.body.classList.remove("audio-dock-active");
+
+        var collapsed = (localStorage.getItem(LS_COLLAPSE) === "2");
+        if (collapsed) {
+            document.body.classList.add("video-collapsed");
+            show($("videoExpand"));
+            hide($("videoCollapse"));
+        } else {
+            document.body.classList.remove("video-collapsed");
+            hide($("videoExpand"));
+            show($("videoCollapse"));
+        }
+
+        currentUrl = url;
+        setNowPlayingDockBar(url);
+        updatePoweredLabel();
+        updateDockOffset();
+        return true;
+    }
+
+    function closeDock() {
+
+        var frame = $("videoFrame");
+        var dock = $("videoDock");
+
+        var audioDockPlayer = $("audioDockPlayer");
+        var audioDockElement = $("audioDockElement");
+        var audioDockSource = $("audioDockSource");
+        var videoBox = document.querySelector("#videoDock .video-dock-player");
+        var nowPlayingText = $("nowPlayingText");
+
+        var audioIsOpen = !!(audioDockPlayer && !audioDockPlayer.hidden);
+        var ppBtn = document.getElementById('audioBarPlayPause');
+        if (ppBtn) ppBtn.textContent = '▶';
+
+        if (frame) frame.src = "";
+
+        if (audioIsOpen) {
+            try {
+                audioDockElement.pause();
+                audioDockElement.currentTime = 0;
+            } catch (ex) {}
+
+            if (audioDockSource) audioDockSource.src = "";
+            if (audioDockElement) audioDockElement.load();
+            audioDockPlayer.hidden = true;
+        }
+
+        if (videoBox) videoBox.hidden = false;
+
+        hide(dock);
+
+        document.body.classList.remove("has-video-dock");
+        document.body.classList.remove("video-collapsed");
+        document.body.classList.remove("audio-dock-active");
+
+        localStorage.removeItem(LS_COLLAPSE);
+
+        currentUrl = "";
+        setNowPlayingDockBar("");
+        if (nowPlayingText) nowPlayingText.textContent = "";
+
+        hide($("videoExpand"));
+        show($("videoCollapse"));
+
+        updateDockOffset();
+    }
+
+    function collapseDock() {
+        syncAudioRateDisplays();
+        document.body.classList.add("video-collapsed");
+        localStorage.setItem(LS_COLLAPSE, "2");
+        show($("videoExpand"));
+        hide($("videoCollapse"));
+        updateDockOffset();
+    }
+
+    function expandDock() {
+        document.body.classList.remove("video-collapsed");
+        localStorage.removeItem(LS_COLLAPSE);
+        hide($("videoExpand"));
+        show($("videoCollapse"));
+        updateDockOffset();
+    }
+
+    function showNotice(onContinue, url) {
+        var notice = $("ytNotice");
+        var btnContinue = $("ytNoticeContinue");
+        var btnCancel = $("ytNoticeCancel");
+        var chk = $("ytNoticeDontShow");
+        var inlineLink = $("ytNoticeInlineLink");
+
+        /* If the notice UI isn't present for some reason, just continue */
+        if (!notice || !btnContinue || !btnCancel || !chk) {
+            onContinue();
+            return;
+        }
+
+        /* Keep the inline link pointed at the current video URL */
+        if (inlineLink && url) inlineLink.href = url;
+
+        show(notice);
+
+        function cleanup() {
+            hide(notice);
+            btnContinue.onclick = null;
+            btnCancel.onclick = null;
+        }
+
+        btnContinue.onclick = function () {
+            if (chk.checked) localStorage.setItem(LS_NOTICE, "2");
+            cleanup();
+            onContinue();
+        };
+
+        btnCancel.onclick = function () {
+            if (chk.checked) localStorage.setItem(LS_NOTICE, "2");
+            cleanup();
+        };
+    }
+
+    var watchLink = $("watchLink");
+    var videoClose = $("videoClose");
+    var videoCollapse = $("videoCollapse");
+    var videoExpand = $("videoExpand");
+    var watchOpen = $("watchOpen");
+
+    if (!watchLink) return;
+
+    document.querySelectorAll(".video-part-link").forEach(function (link) {
+        link.addEventListener("click", function (e) {
+            e.preventDefault();
+
+            const url = link.getAttribute("data-video-url");
+            if (!url) return;
+
+            var seen = (localStorage.getItem(LS_NOTICE) === "2");
+
+            var go = function () {
+                if (openDock(url)) {
+                    window.scrollTo({ top: 1, behavior: "smooth" });
+                } else {
+                    window.location.href = url;
+                }
+            };
+
+            if (seen) {
+                go();
+            } else {
+                showNotice(go, url);
+            }
+        });
+    });
+
+    var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+    if (url && url.indexOf("watch?v=") !== -1) {
+        watchLink.hidden = false;
+    }
+
+    if (document.querySelector(".video-part-link")) {
+        watchLink.hidden = true;
+    }
+
+
+
+    if (document.querySelector(".video-part-link")) {
+        watchLink.hidden = true;
+    }
+
+    watchLink.addEventListener("click", function (e) {
+        var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+
+        /* If not a specific watch URL, use normal navigation */
+        if (!extractVideoId(url)) return;
+
+        e.preventDefault();
+
+        var seen = (localStorage.getItem(LS_NOTICE) === "2");
+        var go = function () {
+            if (openDock(url)) {
+                window.scrollTo({ top: 1, behavior: "smooth" });
+            } else {
+                window.location.href = url;
+            }
+        };
+
+        if (seen) {
+            go();
+        } else {
+            showNotice(go, url);
+        }
+    });
+
+    if (videoClose) videoClose.addEventListener("click", function () { closeDock(); });
+    if (videoCollapse) videoCollapse.addEventListener("click", function () { collapseDock(); });
+    if (videoExpand) videoExpand.addEventListener("click", function () { expandDock(); });
+
+    window.addEventListener("resize", function () {
+        updateDockOffset();
+    });
+})();
+</script>
+<script>
+    window.addEventListener("message", function (event) {
+
+            // Only care about messages from YouTube
+            if (!event.origin.includes("youtube")) return;
+
+            console.log("YouTube message:", {
+                        origin: event.origin,
+                        data: event.data
+                    });
+
+    });
+</script>
+<script>
+    (function () {
+          var watchLink = $("watchLink");
+          var listenBtn = $("listenLink");
+          var audioBox = $("audio-player");
+
+          var dock = $("videoDock");
+          var videoBox = document.querySelector("#videoDock .video-dock-player");
+          var videoFrame = $("videoFrame");
+          var videoOpen = $("videoOpen");
+          var nowPlayingText = $("nowPlayingText");
+
+          var audioDockPlayer = $("audioDockPlayer");
+          var audioDockElement = $("audioDockElement");
+          var audioDockSource = $("audioDockSource");
+
+          if (audioDockElement) {
+              audioDockElement.addEventListener("ratechange", syncAudioRateDisplays);
+          }
+
+          function isWatchUrl(url) {
+                  return !!url && url.indexOf("watch?v=") !== -1;
+          }
+
+          // this is not currently used but is available if needed for audio
+          // it will parse a youtube url and get the &t=nnnns value, and
+          // use this value for skipping forward with the audio player.
+          function getStartSeconds(url) {
+                  try {
+                            var parsed = new URL(url);
+                            var t = parsed.searchParams.get("t");
+
+                            if (t) {
+                                      var seconds = parseInt(t, 10);
+                                      if (!isNaN(seconds) && seconds > 0) return seconds;
+                                    }
+                          } catch (ex) {}
+
+                  return 0;
+          }
+
+          function getInlineAudioSource() {
+                  if (!audioBox) return "";
+                  var srcEl = audioBox.querySelector("source");
+                  if (srcEl && srcEl.src) return srcEl.src;
+
+                  var audioEl = audioBox.querySelector("audio");
+                  if (audioEl && audioEl.src) return audioEl.src;
+
+                  return "";
+          }
+
+          function formatTime(s) {
+              s = Math.floor(s);
+              var h = Math.floor(s / 3600);
+              var m = Math.floor((s % 3600) / 60);
+              var sec = s % 60;
+              return h + ":" + (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+          }
+
+          function openAudioDock() {
+              var src = getInlineAudioSource();
+              if (!src || !dock || !audioDockPlayer || !audioDockElement || !audioDockSource) return;
+
+              if (videoFrame) videoFrame.src = "";
+              if (videoBox) videoBox.hidden = true;
+              document.body.classList.remove("video-collapsed");
+
+              if (audioBox) { var inlineAudio = audioBox.querySelector('audio'); if (inlineAudio) inlineAudio.pause(); }
+              audioDockSource.src = src;
+              audioDockElement.load();
+              syncAudioRateDisplays();
+              audioDockElement.addEventListener("loadedmetadata", function playOnce() {
+                  audioDockElement.removeEventListener("loadedmetadata", playOnce);
+                  audioDockElement.play();
+                  var ppBtn = document.getElementById('audioBarPlayPause');
+                  if (ppBtn) ppBtn.textContent = '⏸';
+              });
+
+              audioDockElement.addEventListener("timeupdate", function () {
+                  var np = document.getElementById("nowPlayingText");
+                  if (!np) return;
+                  var cur = audioDockElement.currentTime;
+                  var dur = audioDockElement.duration || 0;
+                  np.textContent = formatTime(cur) + (dur ? " / " + formatTime(dur) : "");
+              });
+
+              audioDockPlayer.hidden = false;
+              dock.hidden = false;
+
+              document.body.classList.add("has-video-dock");
+              document.body.classList.remove("video-collapsed");
+              document.body.classList.add("audio-dock-active");
+
+              var expandBtn = $("videoExpand");
+              var collapseBtn = $("videoCollapse");
+
+              if (expandBtn) expandBtn.hidden = true;
+              if (collapseBtn) collapseBtn.hidden = false;
+
+              if (nowPlayingText) nowPlayingText.textContent = "Now playing: audio";
+
+              if (audioBox) audioBox.hidden = true;
+
+              updateDockOffset();
+          }
+
+          function closeAudioDockIfOpen() {
+                  if (!audioDockPlayer || audioDockPlayer.hidden) return;
+
+                  try {
+                              audioDockElement.pause();
+                              audioDockElement.currentTime = 0;
+                            } catch (ex) {}
+
+                  audioDockSource.src = "";
+                  audioDockElement.load();
+
+                  audioDockPlayer.hidden = true;
+
+                  var ppBtn = document.getElementById('audioBarPlayPause');
+                  if (ppBtn) ppBtn.textContent = '▶';
+
+                  var ppBtn2 = document.getElementById("audioBarPlayPause2");
+                  if (ppBtn2) ppBtn2.textContent = "▶";
+
+                  if (nowPlayingText) nowPlayingText.textContent = "";
+
+                  document.body.classList.remove("audio-dock-active");
+
+                  if (!videoFrame || !videoFrame.src) {
+                              if (dock) dock.hidden = true;
+                              document.body.classList.remove("has-video-dock");
+                              document.body.classList.remove("video-collapsed");
+                            } else {
+                                        if (videoBox) videoBox.hidden = false;
+                                      }
+
+                  updateDockOffset();
+          }
+
+          if (watchLink) {
+                  var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+                  if (!isWatchUrl(url)) {
+                            watchLink.hidden = true;
+                          }
+                }
+
+          if (listenBtn) {
+                  listenBtn.addEventListener("click", function (e) {
+                            e.preventDefault();
+                            openAudioDock();
+                          });
+                }
+
+    })();
+</script>
+<script>
+(function() {
+    var TOKEN = "Never%20understood%20a%20single%20word%20he%20said.";
+    var R2_BASE = "https://gia-audio-gateway.eaisolutions.workers.dev/";
+    var src = document.getElementById('audioSource');
+    if (src) {
+        var r2file = src.getAttribute('data-r2');
+        if (r2file) {
+            src.setAttribute('src', R2_BASE + r2file + '?token=' + TOKEN);
+        }
+    }
+})();
+</script>
+<script>
+(function() {
+    var link = document.getElementById("translateLink");
+    if (!link) return;
+
+    /*
+       v2 deliberately uses a new notice key. That guarantees readers who
+       encountered the earlier test version will see this finished notice once.
+    */
+    var LS_TRANSLATE_NOTICE = "giaTranslateNoticeSeen_v2";
+    var LS_TRANSLATE_LANGUAGE = "giaTranslateLanguage";
+
+    var notice = document.getElementById("translateNotice");
+    var btnContinue = document.getElementById("translateNoticeContinue");
+    var btnCancel = document.getElementById("translateNoticeCancel");
+    var languageSelect = document.getElementById("translateLanguage");
+
+    function normalizeLanguage(language) {
+        language = (language || "").replace("_", "-");
+        var lower = language.toLowerCase();
+
+        if (lower === "zh-cn" || lower === "zh-sg") return "zh-CN";
+        if (lower === "zh-tw" || lower === "zh-hk" || lower === "zh-mo") return "zh-TW";
+
+        language = lower.split("-")[0];
+
+        /* English source page: Spanish is our default translation language. */
+        if (!language || language === "en") return "es";
+
+        return language;
+    }
+
+    function getDefaultLanguage() {
+        var saved = localStorage.getItem(LS_TRANSLATE_LANGUAGE);
+        if (saved) return normalizeLanguage(saved);
+
+        /*
+           For now we intentionally default to Spanish. The first-click dialog
+           lets the reader choose and save something else.
+        */
+        return "es";
+    }
+
+    /*
+       Google's translate proxy host is built from whatever site is serving
+       this page, so GitHub Pages, Render, or any mirror translates its own copy.
+       Google's encoding rule: "-" becomes "--", then "." becomes "-",
+       then ".translate.goog" is appended.
+         fullabull.github.io            -> fullabull-github-io.translate.goog
+         situation-report.onrender.com  -> situation--report-onrender-com.translate.goog
+       If we are already inside the proxy, keep its host as-is.
+    */
+    function translateProxyHost() {
+        var host = window.location.hostname;
+        if (/\.translate\.goog$/i.test(host)) return host;
+        return host.replace(/-/g, "--").replace(/\./g, "-") + ".translate.goog";
+    }
+
+    function buildTranslateUrl(language) {
+        return "https://" + translateProxyHost() +
+            window.location.pathname +
+            "?_x_tr_sl=en&_x_tr_tl=" + encodeURIComponent(language) +
+            "&_x_tr_hl=" + encodeURIComponent(language);
+    }
+
+    function setLinkLanguage(language) {
+        link.href = buildTranslateUrl(language);
+    }
+
+    var language = getDefaultLanguage();
+    setLinkLanguage(language);
+
+    if (languageSelect) {
+        languageSelect.value = language;
+
+        /* If a previously saved language is not in our short list, keep Spanish
+           selected here; Google's translated-page toolbar still offers all languages. */
+        if (!languageSelect.value) languageSelect.value = "es";
+    }
+
+    link.addEventListener("click", function(e) {
+        var seen = (localStorage.getItem(LS_TRANSLATE_NOTICE) === "1");
+
+        if (seen) {
+            language = getDefaultLanguage();
+            setLinkLanguage(language);
+            return;
+        }
+
+        e.preventDefault();
+
+        if (!notice || !btnContinue || !btnCancel || !languageSelect) {
+            window.open(buildTranslateUrl(language), "_blank", "noopener");
+            return;
+        }
+
+        languageSelect.value = getDefaultLanguage();
+        if (!languageSelect.value) languageSelect.value = "es";
+        notice.hidden = false;
+
+        btnContinue.onclick = function() {
+            language = normalizeLanguage(languageSelect.value || "es");
+            localStorage.setItem(LS_TRANSLATE_LANGUAGE, language);
+            localStorage.setItem(LS_TRANSLATE_NOTICE, "1");
+
+            setLinkLanguage(language);
+            notice.hidden = true;
+            window.open(buildTranslateUrl(language), "_blank", "noopener");
+        };
+
+        btnCancel.onclick = function() {
+            notice.hidden = true;
+        };
+    });
+})();
+</script>
+
+</body>
+</html>
