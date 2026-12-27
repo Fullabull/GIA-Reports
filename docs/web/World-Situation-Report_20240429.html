@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=2.0">
+    <title>GIA Report 2024-Apr-29</title>
+    <link href="/GIA-Reports/docs/css/ReportLiveGIA.css" rel="stylesheet">
+    <link rel="icon" href="/GIA-Reports/favicon.ico?v=20260227">
+
+    <!-- GIA++ YouTube Dock (template-only) -->
+    <style>
+        .watch-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 11px 0 6px 0;
+        }
+
+        .watch-link a, .watch-link-btn {
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .yt-notice {
+            position: fixed;
+            inset: 0;
+            z-index: 10051;
+            background: rgba(1,0,0,0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .yt-notice-box {
+            max-width: 761px;
+            width: 100%;
+            background: #112;
+            border: 2px solid #333;
+            border-radius: 11px;
+            padding: 15px;
+        }
+
+        .yt-notice-title {
+            font-size: 19px;
+            margin-bottom: 11px;
+        }
+
+        .yt-notice-body {
+            line-height: 2.4;
+            font-size: 15px;
+        }
+
+        .yt-notice-actions {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 13px;
+        }
+
+        .yt-notice-actions button {
+            padding: 7px 10px;
+        }
+
+        .yt-notice-check {
+            margin-left: auto;
+            font-size: 14px;
+            user-select: none;
+        }
+
+        /* ---- Fixed dock ---- */
+        .video-dock {
+            position: fixed;
+            top: 0px;
+            left: 0px;
+            right: 0px;
+            z-index: 10001;
+            background: #1f0f0f;
+            border-bottom: 2px solid #333;
+        }
+
+        .video-dock-inner {
+            max-width: 1101px;
+            margin: 0 auto;
+        }
+
+        .video-dock-bar {
+            display: flex;
+            gap: 11px;
+            align-items: center;
+            padding: 9px 10px;
+        }
+
+        .video-dock-bar button {
+            padding: 5px 8px;
+        }
+
+        .video-dock-nowplaying {
+            margin-left: auto;
+            opacity: 0.9;               /* was 1.9 (invalid) */
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        /* Player area: container owns sizing + aspect ratio */
+        .video-dock-player {
+            padding: 9px 10px 10px 10px;
+
+            width: 100%;
+            max-width: 960px;           /* default; your v* classes override this */
+            margin: 0 auto;
+
+            aspect-ratio: 16 / 9;
+            background: #000;           /* hides any letterboxing cleanly */
+        }
+
+        /* Iframe always fills the player box */
+        .video-dock-player iframe {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border: 0;                  /* border: 1; was invalid */
+        }
+
+        /* Video sizing classes (controlled by Video- / Video+) */
+        /* Apply these to .video-dock-player (NOT the iframe) */
+        .video-dock-player.vmicro { max-width: 160px; }
+        .video-dock-player.vtiny  { max-width: 240px; }  /* default */
+        .video-dock-player.vmini  { max-width: 360px; }
+        .video-dock-player.vsmall { max-width: 540px; }
+        .video-dock-player.vmed   { max-width: 760px; }
+        .video-dock-player.vlarge { max-width: 980px; }
+        .video-dock-player.vhuge  { max-width: 1200px; }
+
+        .yt-inline-note {
+            margin-top: 9px;
+            font-size: 13px;
+            line-height: 2.35;
+            opacity: 0.9;
+        }
+
+        .yt-powered {
+            margin-top: 7px;
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        /* NOTE: Removed hardcoded #content padding-top values (421px/57px).
+           We now calculate offsets dynamically in JS (updateDockOffset). */
+
+        body.video-collapsed .video-dock-player {
+            display: none;
+        }
+
+        body.video-collapsed #audioDockPlayer {
+            display: none;
+        }
+
+        body.audio-dock-active #increaseVideo,
+        body.audio-dock-active #decreaseVideo {
+            display: none !important;
+        }
+
+        body.video-collapsed #increaseVideo,
+        body.video-collapsed #decreaseVideo {
+            display: none !important;
+        }
+
+        body.video-collapsed .video-dock-player {
+            display: none;
+        }
+        body.video-collapsed #audioDockPlayer {
+            display: none;
+        }
+        body.audio-dock-active #increaseVideo,
+        body.audio-dock-active #decreaseVideo {
+            display: none !important;
+        }
+        body.video-collapsed #increaseVideo,
+        body.video-collapsed #decreaseVideo {
+            display: none !important;
+        }
+
+        /* audio active: show play/pause and time */
+        body.audio-dock-active #audioBarPlayPause {
+            display: inline-block !important;
+        }
+        body.audio-dock-active #nowPlayingText {
+            display: inline-block;
+        }
+
+        #audioBarPlayPause2 {
+            background: #3b82f6;
+            color: white;
+            min-width: 44px;
+        }
+
+        #audioBarPlayPause2:hover {
+            background: #1d4ed8;
+        }
+
+        /* collapsed + audio: hide UNN, show controls on desktop */
+        body.video-collapsed.audio-dock-active #videoOpen {
+            display: none !important;
+        }
+
+        body.audio-dock-active:not(.video-collapsed) #audioBarRightControls {
+            display: none !important;
+        }
+
+        body.video-collapsed.audio-dock-active #audioBarControls {
+          display: inline-flex !important;
+          flex: 1;
+          justify-content: center;
+        }
+
+        /* collapsed + audio + mobile: hide controls, keep just play/pause and time */
+        @media (max-width: 480px) {
+            body.video-collapsed.audio-dock-active #audioBarControls {
+                display: none !important;
+            }
+
+            /* Body YouTube embeds: 35% is too small on phones. */
+            .transcript .yt-wrap.small-image {
+                width: 90% !important;
+            }
+        }
+
+        [hidden] { display: none !important; }
+
+        :root { --hdr-offset: 71px; --hdr-last: 70px; }
+        /* 20260225 When jumping to a timestamp (#...), keep it below the fixed header/dock */
+        body.has-video-dock .transcript :target { scroll-margin-top: calc(var(--hdr-offset) + 24px); }
+    </style>
+</head>
+<body>
+
+<header id="normalHeader">
+    <div class="parent">
+        <div class="left">
+            <div>
+                <button class="header-btn" onclick="window.location.href='index.html'">Home&nbsp;&nbsp;</button>
+                <button class="header-btn" onclick="toggleColors()">Colors</button>
+            </div>
+
+            <!-- 2nd row: image controls (flush-left under Back/Colors) -->
+            <div>
+                <button class="header-btn" id="decreaseImage">Img&nbsp;-</button>
+                <button class="header-btn" id="increaseImage">Img+</button>
+                <button class="header-btn" id="printButton">Print</button>
+            </div>
+        </div>
+
+        <div class="center">
+            <h4>2024-Apr-29 World Situation Report</h4>
+        </div>
+
+        <div class="right">
+            <div class="font-size-controls">
+                <button class="header-btn" id="increaseFont">&nbsp;Font+</button>
+                <button class="header-btn" id="decreaseFont">&nbsp;Font&nbsp;-</button>
+                <button class="header-btn" id="resetFont">Reset&nbsp;</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="content" id="content" oncontextmenu="return true;">
+
+    <h3 style="text-align: center;">
+        Global Intelligence Agency (GIA)
+        <br>World Situation Report
+        <br>2024-Apr-29
+    </h3>
+
+    <h5 class="text-center">From the Office of the Guardian</h5>
+
+    <div class="watch-row">
+
+        <a href="#" class="watch-link-btn" id="listenLink">Listen</a>
+
+        <a href="https://youtube.com/watch?v=4LxWK_uNR8s&amp;t=1967s"
+           class="watch-link-btn"
+           id="watchLink"
+           data-video-url="https://youtube.com/watch?v=4LxWK_uNR8s&amp;t=1967s"
+           target="_blank"
+           rel="noopener"
+           hidden>
+            Watch
+        </a>
+
+        
+
+        <a href="#"
+           class="watch-link-btn"
+           id="translateLink"
+           target="_blank"
+           rel="noopener"
+           title="Translate this report with Google Translate">
+            Translate
+        </a>
+
+    </div>
+
+    <div id="audio-player" class="audio-block" hidden style="margin: 10px 0 0 0; text-align: center;">
+  <audio controls preload="none" style="width: min(960px, 100%);">
+    <source id="audioSource" data-r2="20240429_WSR-Report.m4a" src="" type="audio/mp4">
+    Your browser does not support the audio element.
+  </audio>
+</div>
+
+
+    <hr>
+
+    <h3>Summary</h3>
+
+    <div class="summary">
+        Kim opens the April 29, 2024 report with the killing of the red heifer, a sign meant to herald the building of the Third Temple, and the ritual the Deep State planned for the seventh day of Passover. An alert prompted her to listen in on a meeting in Portsmouth, Virginia, where members of the SSP (Secret Space Program), many of them tied to the Trump operatives, were speaking in biblical terms about the Chosen One and the coming of &quot;the Father.&quot; What caught Kim&#x27;s attention was what they said would follow: &quot;the fall of humanity.&quot; Their Father was Anti-Source.<br>
+<br>
+The trail led to the Great Ziggurat of Ur in Iraq, built over a Dark portal and home to a mechanical throne of Solomon. At sunset, 30 to 40 people gathered around a man who looked just like Donald Trump. He had undergone a bloodletting procedure that lets one person carry another&#x27;s DNA, essence, and energy. Deep State members told Kim the effects last six months. The same procedure is used to fake deaths and frame people for crimes.<br>
+<br>
+As Guardian, Kim once had to balance Source and Anti-Source. Now she represents only the Light side of Source. The SSP wanted a Guardian for the other side who could challenge her as an equal. They weren&#x27;t trying to make the Trump look-alike the Antichrist. They wanted Anti-Source itself to inhabit his body. Everyone at the ceremony was struck dead before it was finished.<br>
+<br>
+Kim then explains what Passover really represents. Earth became the only Nexus planet left in the Third Density about 85,000 years ago, after the Lower Astral beings wiped out life on the others. Moses was Earth&#x27;s Guardian, and his staff was a Rod of God, able to conduct Source Energy. The parting of the Red Sea was the opening of a gateway to Source in the Causal Plane, possible only at the time of year when Source and Anti-Source pass closest to Earth. The Dark side took over that gateway, and every Passover since has belonged to Anti-Source. Kim estimates that the chance to reverse this comes only once every 12,000 years or so. On Sunday, her team did just that. Earth now has a Passover of Source. The Passover Dial of Destiny, in the Hercules Caves in Morocco, shows who will control the Causal Plane until the next Passover. It shows no chance of Anti-Source returning.<br>
+<br>
+The SSP still told its operatives, &quot;We won. No details.&quot; Earlier, the SSP had told the operatives, &quot;We no longer have to work for the Dark side and the Deep State.&quot; But to the Elite and the Black Nobility, the message was, &quot;We don&#x27;t need those operatives, all you really need is us.&quot; Either way, the SSP planned to run the show from behind the scenes as the &quot;King Maker.&quot; It also borrowed $30 million from the Sultan of Bahrain by promising him that he would be the Chosen One. With no pay or contracts to offer, the SSP warned the operatives that anyone who refused to follow them would be damned to Hell. The operatives, elite freelancers and fixers Kim compares to Raymond Reddington of &quot;The Blacklist,&quot; did not buy it. The Space Force also tried to take credit for running Ground Command, which is Kim&#x27;s own operation. But the operatives have been watching her progress and checking her record for themselves, sending people around the world to see whether the things she has described really exist.<br>
+<br>
+Kim expects the Dark side&#x27;s banking, government, corporate, and religious systems to keep failing. Members of the Senior Executive Service, who once worked exclusively for the Crown and the Rothschild family, are asking who she is, and some have concluded that their employers have no financial control. The operatives have watched Kim&#x27;s team attempt test transfers of Money 1, positively charged zeros and ones. It&#x27;s the first Money 1 they have ever seen. For now, the operatives remain neutral, which Kim considers a positive sign.<br>
+<br>
+She rejects the threat of damnation, comparing God to a good father who does not condemn his children for their mistakes. Kim also overheard the people she calls the &quot;Bible People&quot; say, &quot;If she drops a dollar, we&#x27;re done.&quot; Do they really mean it? She&#x27;s looking forward to finding out. It has been a long time since any human has blocked her team from doing anything.
+    </div>
+    <br>
+
+    <hr>
+
+    <h3>Table of Contents</h3>
+    <div class="toc">
+    <ul>
+        <li><a href="#t-003446">00:34:46 - The killing of the red heifer.</a></li>
+<li><a href="#t-003535">00:35:35 - An alert from Portsmouth</a></li>
+<li><a href="#t-003750">00:37:50 - A Trump look-alike at the Great Ziggurat of Ur.</a></li>
+<li><a href="#t-003901">00:39:01 - Solomon&#x27;s mechanical throne.</a></li>
+<li><a href="#t-004126">00:41:26 - Not the Antichrist -- Anti-Source itself.</a></li>
+<li><a href="#t-004248">00:42:48 - Bloodletting</a></li>
+<li><a href="#t-004350">00:43:50 - Struck dead</a></li>
+<li><a href="#t-004741">00:47:41 - What Passover really represents.</a></li>
+<li><a href="#t-004917">00:49:17 - What happened to the other Nexus planets?</a></li>
+<li><a href="#t-005007">00:50:07 - Moses the Guardian and the Rod of God.</a></li>
+<li><a href="#t-005132">00:51:32 - What really happened at the Red Sea.</a></li>
+<li><a href="#t-005416">00:54:16 - No more Dark Passovers.</a></li>
+<li><a href="#t-005630">00:56:30 - &quot;We won. No details.&quot;</a></li>
+<li><a href="#t-010056">01:00:56 - Why it&#x27;s better to be the King Maker than the king.</a></li>
+<li><a href="#t-010132">01:01:32 - The Passover Dial of Destiny.</a></li>
+<li><a href="#t-010314">01:03:14 - Dark side systems failing; $30 million borrowed from the Sultan of Bahrain.</a></li>
+<li><a href="#t-010540">01:05:40 - Follow us or be damned to Hell.</a></li>
+<li><a href="#t-010845">01:08:45 - The Space Force claims to be Ground Command.</a></li>
+<li><a href="#t-010950">01:09:50 - The Senior Executive Service comes asking about Kim.</a></li>
+<li><a href="#t-011408">01:14:08 - The first Money 1 these operatives have ever seen.</a></li>
+<li><a href="#t-011456">01:14:56 - &quot;If she drops a dollar, we&#x27;re done.&quot;</a></li>
+    </ul>
+    </div>
+
+    <hr>
+
+    
+
+    <h3>Transcript</h3>
+    <div class="transcript">
+        <div class="line">2024-APR-29 World Situation Report</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003247">00:32:47</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[Teaser]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">And now the World Situation Report with Kimberly Goguen from the Office of the Guardian. The secrets behind the Deep State killing of the red heifer on the Temple Mount - the ceremony and Passover revealed. 85,000 years ago Earth became the last Nexus planet in the Universe. The full rule of the Anti-Source over the Earth began around 18,000 years ago. How does this tie in to the ceremonies held by the Deep State and the Secret Space Program operatives over the weekend? The seventh day of Passover celebrates Moses parting the Red Sea to deliver the Israelites out of Egypt and into the Promised Land, as the story goes. But what really happened on that day?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003337">00:33:37</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Now, here&#x27;s Kimberly Goguen with the Office of the Guardian, and she&#x27;s live!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Hey!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Welcome!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I know! It&#x27;s not a flood down here anymore, so we&#x27;re good.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Okay, so everything&#x27;s dry, you&#x27;re good? You&#x27;re sitting on a regular stool, not a boat?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I am! Not a boat. We&#x27;re not rowing anymore, so that&#x27;s nice - or bailing - which I did quite a bit of!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: No fans? Like, blowing your hair in the wind?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: We could, they&#x27;re still here actually. They&#x27;re coming to pick them up later on this afternoon - do you want to get kind of dramatic kind of like you did on that bike? When you did that, you know, at the NAB [National Association of Broadcasters]?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Oh my gosh! That was a while ago. I was thinking something like the &quot;Titanic&quot;, where you could just put your hands out and just, &quot;Ooh.&quot;</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim [Laughing, with arms wide]: I can be like the Deep State! &quot;Oooh, I&#x27;m the Chosen One!&quot;</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny [Laughing]: Alright, so. Well, we&#x27;ve got some good stuff to get to today!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: We do! We&#x27;re going to have a mixture of a little bit of history and a little bit of Deep State - what they were up to this weekend - and kind of where we&#x27;re at right now as far as the world situation goes.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003446">00:34:46</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Okay. So let&#x27;s start with the killing of the red heifer. So we all know the killing of the red heifer is supposed to signify the building of the Third Temple; and the Second Temple was built by...</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Solomon.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Okay. Very good!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: I didn&#x27;t know there was going to be a quiz!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: You didn&#x27;t know there was going to be a test today at the end, right?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny [Laughing]: I didn&#x27;t know!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So the Second Temple was built by Solomon. This kind of comes into play with why they did what they did. They did kill the red heifer - I think it was on the 22nd or the 23rd, depending on the time zone you&#x27;re in, and then they waited for the seventh day of Passover to apparently perform this ritual.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">[NOTE: Kim identifies Solomon as the builder of the Second Temple. The traditional account follows the biblical accounts in 1 Kings and Ezra: Solomon built the First Temple. Centuries later, Jewish exiles returning from Babylon built the Second Temple under the leadership of Zerubbabel and the high priest Jeshua.]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003535">00:35:35</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, I have not heard the SSP speak this way ever before. So an alert came up on my system about an anomaly. So, when someone is talking about something that could harm humanity, or there is a potential anomaly, or something is out of the character, it comes up as an alert. Like something might be going on here. So I was listening to a meeting taking place in Portsmouth, Virginia, and it was between some SSP folks, predominantly I would say a lot were involved with the Trump operative group, I guess you would say. And these people started talking very biblically.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003624">00:36:24</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And it was a little bit weird, because I&#x27;ve never heard them talk like this before. And they were saying things like, &quot;When the sun sets on the Kingdom of Ur, we shall bask in all of His glory. And the Father will come to Earth and begin the fall of humanity.&quot; And it didn&#x27;t sound like it was a positive thing. It sounded like we were going to start the Book of Revelations or something. Okay, &quot;the fall of humanity&quot; - now you&#x27;ve got my attention. What else is he talking about? So apparently they had a &quot;chosen one.&quot; &quot;The Chosen One will come forward, and the Father will come to the Chosen One,&quot; they are saying. And I&#x27;m like, okay, this is interesting.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003709">00:37:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So I had to go take a look at the former Kingdom of Ur and where it was. And for those of you that don&#x27;t know, it&#x27;s in the Middle East - predominantly in Iraq, with a little bit of carryover in some neighboring countries and the region. Back in the days when we had Mesopotamia and all of these places. So, I go over to Iraq and I am looking for what they are talking about, because at this time the sun is about to set. It&#x27;s about 5 or 10 minutes before sunset, in that region which is about a quarter to 6:00 p.m. in the evening in their local time.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003750">00:37:50</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So it brought me to a place called the Great Ziggurat of the Kingdom of Ur. So it&#x27;s also called the Great Ziggurat of Ur. So you can look that up. Ur being U-R. And I&#x27;m looking inside there, and I see about 30 to 40 people, roughly, and a guy that looks just like... okay, Donald Trump! Right there in the center. Oh no - not kidding! Not kidding in any way, shape, or form. So [laughing] I&#x27;m like, REALLY? You bring masked people even to ceremonies? And you think you&#x27;re going to fool God or whatever it is you&#x27;re waiting for? I&#x27;m like, that&#x27;s weird, you know? You&#x27;ve gotten weirder and weirder as time goes on here. But yes, nonetheless, they actually did. And I&#x27;m watching, I&#x27;m kind of watching this all happen, and apparently they were under the impression that Anti-Source was going to inhabit this person&#x27;s body. And they did a lot of preparation work for it.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003901">00:39:01</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, the ceremony was in this particular location because the main throne of Solomon was actually moved here, and in biblical texts it talks about the throne of Solomon was moved to Persia. Now for those of you that don&#x27;t know, Solomon had several thrones, but this one here was the first mechanical throne, as they call it, ever made. And the story goes that when they moved it to Persia, it stopped working.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-003938">00:39:38</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, they say he had three or four thrones as Guardian. And my guess would be, based on what I saw and based on the rumors - or I guess you would say the prophecies, or the stories that are being told to us - I think he took the Throne of Source. Because as Guardian, not everybody gets a throne or a rod or anything special, but he apparently had a throne for this. Which would then start to work and help him in his connection with the Creator.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004013">00:40:13</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, the throne was moved to the Great Ziggurat of Ur. And it didn&#x27;t work, is what the story says. But for some reason, the SSP didn&#x27;t mind that. Didn&#x27;t know why it didn&#x27;t work. And apparently fake Trump, or whoever this is, has the golden booty to make it function for their side.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004037">00:40:37</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, this guy went to great lengths to put his best foot forward as the chosen one for Anti-Source, apparently. This is their Father, and he had been doing this process, which kind of looks like bloodletting. If you&#x27;ve ever heard of bloodletting, where your blood goes through a cleaning machine, it&#x27;s kind of similar to dialysis... but... and this machine here is a little bit more esoteric - it also exchanges out your essence and your energy. Which is what he thought that Anti-Source would be looking for when he arrived here on Earth to inhabit a human body.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004126">00:41:26</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: So in layman&#x27;s terms, were they trying to make fake Donald Trump the Antichrist?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: No, not the Antichrist - he&#x27;s too low - we&#x27;re going for full-on Anti-Source here. Because the Guardian is actually the representation - during the time of Neutrality, or during the time of the Dark Ages - of Source itself. That means Source, Anti-Source, and &quot;Neutral Source&quot; is what we call it, which is a combination of the two. So they were separated at the beginning of time - the beginning of all Creation I should say (and the beginning of time, because time was created at the same time) - so when they were separated like that, they were still two halves of a whole. And so therefore the Guardian would be responsible for both sides, during that time.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004224">00:42:24</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Hence the reason why my job (a few years back, before the GOLD agreement) was to create balance here on Earth. And now that&#x27;s no longer the case for the last year, year and a half, because balance was not possible anymore. And that&#x27;s when Light Source called the ball. Like, that&#x27;s it, no more.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004248">00:42:48</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So they did this bloodletting procedure, which allegedly - according to Deep State members I&#x27;ve talked to about it before - say that it lasts for six months. So you actually carry the DNA, the essence and the energy of another human. I don&#x27;t know how it all works, I don&#x27;t know much more than that. I just know that it&#x27;s something that they do when they want to represent that they&#x27;re someone else. This is also the same thing they do in some cases when they want to try to pretend that somebody is dead, like we talked about last week. Or, this is the same thing that they do when they want to... you know, say that so-and-so committed a crime, and they really didn&#x27;t. And this is only on the highest level of things; this is not something your average criminal or something would have access to. This is on a fixer level; this is on an SSP level. And apparently this is also on a former-president level.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004350">00:43:50</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Wow.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I know, a little cray-cray. But they believe that he is the Chosen One - this guy, this new guy here - and they believe that their chosen one was going to be inhabited by Anti-Source and that he was going to be appointed the Guardian for Anti-Source. Now, why did they believe this? They went through the whole ceremony and they didn&#x27;t get through the whole ceremony before... something [looking up]... struck them all dead! It must have been God! I don&#x27;t know! And then what happened was the people in Portsmouth said [giggling], &quot;Why has God forsaken us?!&quot;</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004434">00:44:34</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Really, they did? [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim [Smiling]: They did. They did. They did, I told you they went all biblical and went a little cray-cray. I don&#x27;t know what the purpose of this was. But I kind of do, in a way.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004448">00:44:48</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, as Guardian, it is pretty well known that I represent the Light side of Source. Now, trying to achieve balance for all of those years never worked, so now I&#x27;m pretty much representation of only one side. No balance, no dual gateways anymore, no nothing - because that was the order. And Covenants expired between allegedly the two halves of Source - Source and Anti-Source - and everything kind of went rapid-fire about January of 2023. So I wasn&#x27;t responsible for that anymore. But they thought if you have one representing Source, then you surely should have one representing Anti-Source. Anti-Source is not represented on this planet anymore! So we are going to put forward our person that went through this genetic modification, to try to be what they deemed as the chosen one for Anti-Source.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004551">00:45:51</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Wow!</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I know. Take it all in. Take it all in [laughing].</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: And you said there were like, 30 or 40 people? That were part of this ceremony?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yeah, there might have been somewhere between 30 and 40, probably 36 people or so. I didn&#x27;t count. And this person was walking over to the throne of Solomon to do his representation of Anti-Source.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004616">00:46:16</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now to be fair, this particular temple was built around a very Dark portal with a lot of space junk under it, so there was a reason for it. They say the temple was built there about 4,000 years ago, which would kind of line up somewhat with the reign of Solomon. Maybe not 100%, but it would have been around that time that they moved over there. So my guess would be, when Source left Solomon - because he was not following the balance plan at the time - my guess would be he decided to see if he could just get some Anti-Source up in there completely, and then realized that chair didn&#x27;t work anymore.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004704">00:47:04</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So I&#x27;m guessing that&#x27;s what happened and how it got there in the first place. But these people were going to take full advantage of it. So in their rant, they started going a little bit crazy, and said that it would be another 10,000 years before an event like this happened. Well this is where we disagree, I think it will be... NEVER! Will it happen again. But in order to fully understand why I say it will never happen again... So let me tell you.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004741">00:47:41</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Let&#x27;s talk about Passover, and what it really represents. There are a lot of biblical references in here, during Passover. But Passover is actually a time where several thousand years ago (my guess would be it had to be about 18,000 years ago) where the then Guardian - because our timelines in biblical books and all these things are way off - Adam and Eve, when they were here, way way off. Like, way off. But they have to fit it into the story in terms that human beings can actually understand. So this happened around that time, best I can tell. And this may have resulted in the eventual flood - another flood that happened, and the replacement of our moon into a megastructure that we have now. So, somewhere, I&#x27;m going to say... I don&#x27;t really know exactly, somewhere between 25,000 and 18,000 years ago, is when this whole event took place. And every year during Passover there is an opportunity - because we are a Nexus planet, and we&#x27;ve been a Nexus planet for about 85,000 years. We have been a Nexus planet for a lot longer, but we, at 85,000 years ago, became the only Nexus planet left standing in the Third Density.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-004917">00:49:17</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Why, Kim? What happened? Did some planets disappear or what happened?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Mhmm. They didn&#x27;t actually disappear. What happened is they were destroyed. All life on them was destroyed. They were completely wiped out and taken over by what you could call the Dark forces, right? The Lower Astral beings. So, we were the only ones left with an actual gateway. Now, as far as Light forces are concerned, we did not think they would destroy it, because that would eliminate all access to this side of the Multiverse. And that probably wouldn&#x27;t happen. But this is where your story is about... what is it called... not Terra, the other planet.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005007">00:50:07</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Midgard?</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: No. It begins with a T as well, that&#x27;s why I&#x27;m like, Terra, no that&#x27;s not it - it will come to me during the broadcast - I didn&#x27;t write it down. When we became the only Nexus planet, and then... since that time, I should say, there was always a Guardian here on Earth. As a Nexus planet, we would always have a Guardian here. And at that particular time that I&#x27;m referring to, that Guardian was a person you know as Moses. And Moses, they talk about Moses&#x27; staff, and that kind of thing, I would actually refer to it as the Rod of God. Now, the Rod of God isn&#x27;t a singular thing, however, one is very powerful. The Rod of God is an energy rod which has great powers. It can conduct Source Energy, it can also be reworked into a different metamaterial and conduct Anti-Source Energy. And then if you have a Neutral rod, it means you can conduct either one. Now my guess would be that Moses chose to conduct Source Energy at that particular time.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005132">00:51:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So they talk about the parting of the Red Sea in the Bible. But it was so much more than that - which then caused our Passovers to be Dark ever since. So, the parting of the Red Sea wasn&#x27;t just about some water and some people going from one place to another, although it is told to us in the Bible in terms that we can understand. You know, the parting of the sea, the miraculous event, obviously a miracle from God - people passed on to the Promised Land, and to safety. But he actually opened up the gateway - because it&#x27;s the one time of year where Source and Anti-Source pass the closest over Earth to have an event happen, let&#x27;s just say.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005225">00:52:25</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, the gateway to Source is opened up in the Causal Plane, and it is the one time the Guardian of the Nexus planet has the ability to do that. To open up the gateway in the Causal Plane - and as we remember in the charts that we put out, the Causal Plane is represented by Red. And it is not the Causal Plane itself, it&#x27;s the overlay over the Causal Plane from the Halls of Amenti. And this is where all things come into being in this density, where matter comes into being and is no longer kind of looking etherical-like. Now you are starting to form a more solid body - more solid vessel I should say - in this density, for many different reasons.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005315">00:53:15</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, since that time, Source - Anti-Source I should say - passed over the Earth, and they ensured (meaning the Dark side) that Source was not allowed in at that time. So we only had Anti-Source pass over. And because the Guardian was the one that opened the gate to the &quot;Promised Land&quot;, AKA Source, to the planet, they took full advantage of it and flipped it the other way around. So every year on Passover we have Anti-Source. And in Bible terms, they talk about death passing over your door - or in the Torah - and you have to put the thing out front or kill the sheep or put the blood or whatever to protect you from the Passover of death. And in kind of a way, that&#x27;s sort of true.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005416">00:54:16</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But the event that could change that and reverse that out only happens, or has happened, a few times in Earth&#x27;s history. And I disagree with the 10,000 years, I think it&#x27;s more about 12,000 years. Every so often there is an opportunity for something to change. We took full advantage of this situation and reversed it back out during that time frame, around 3:00 Eastern time yesterday when it hit its peak. And we started working feverishly at 2:30 - so as to not let them know that that&#x27;s what we were doing - and reversed it out. So now we don&#x27;t have Dark Passovers anymore, which is a positive for humanity. Now we have a Passover of Source on this planet.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005508">00:55:08</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But that still left the Deep State a little disappointed. And they figure they have two more days of Passover, is what they are talking about, and is there something else they can do? Now they are still running around like all of a sudden they are the Chosen Ones of God, even though God struck them dead in the temple [hearty giggle] on Solomon&#x27;s throne. But you know why not, right? Let them continue. So we are listening to them some more today, and they had a meeting in the afternoon yesterday, with a lot of operatives - NSA people even, CIA people, and DARPA folks, that kind of thing - were on the call. Because they had pre-scheduled this call based on their upcoming success.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005555">00:55:55</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: That&#x27;s what they do! They think they&#x27;re going to be successful and they schedule all this stuff, and then they have to eat crow! [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Yes. Yes. So they, I guess, believed that their person - whoever this person was - was going to be able to successfully battle with me on an equal and opposite level. That&#x27;s what they were thinking. And that they surely would prevail and somehow this was all going to miraculously happen by three o&#x27;clock in the afternoon yesterday. Very strange! So... [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005630">00:56:30</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Oh, dear. So they get on the call with the operatives - because now they have to say something. If they don&#x27;t show up, it will be another no-show on another call, and they can&#x27;t do that because they are about to lose their... friends, I guess you would say. So they get on the call quickly and they say to them, &quot;We won. No details. And no questions at this time.&quot; Click.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny [Laughing]: Sorry! I feel like that&#x27;s what a toddler would do. &quot;No! No! No! No! I won. I don&#x27;t care! Game over!&quot;</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: It&#x27;s like your two-year-old coming over and you&#x27;re playing a game, a board game of some sort or other, maybe with your other kids and they just get on and they walk all over it and say &quot;I won! I won! I won!&quot; and then walk away.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Pretty much, yeah.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005728">00:57:28</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So that kind of left everybody really angry, like, &quot;What do you mean, no details?&quot; &quot;What do you mean, no information?&quot; And that kind of thing. And then they began to talk amongst themselves, and they were having more conversations with more people that did not yet even know we existed and that there was an equal and opposite force. So, they started gathering information, they had gone to the Archivists over the weekend, this is just on an individual basis - as a fixer, a freelancer, an operative. For lack of a better term, you can think of this group of people as very high-level, highly sophisticated, Raymond Reddingtons from &quot;The Blacklist&quot;, if you&#x27;ve ever watched that show. That&#x27;s kind of who they are. There&#x27;s not an allegiance to a government though in this particular case, one or the other. They may have their own personal feelings, but personal feelings don&#x27;t get in the way of taking jobs or money, or getting hired out, or contracted out.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005828">00:58:28</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, the other thing that some blonde lady might have leaked out - which is 100% true, from what I had heard: So, before the event took place on Sunday, other calls took place on Saturday. And these guys started telling the operatives that &quot;We no longer have to work for the Dark side and the Deep State, and we are with you guys. We are just like you! And we are sick and tired of those people not paying us! Aren&#x27;t we all sick and tired of not getting paid?&quot; And they started manipulating them into thinking that they&#x27;re bros now. You know, they are comrades, they are brothers, and &quot;We are going to do this together! And we don&#x27;t need to talk to her.&quot; (I&#x27;m still &quot;her&quot; or &quot;she&quot; only. I feel like a pronoun! [Laughing]) &quot;We don&#x27;t have to talk to her, we don&#x27;t have to talk to them, because we are going to gain control ourselves for our group - and we are your friends.&quot;</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-005930">00:59:30</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, that&#x27;s not entirely true. Because they did the same exact thing to the Elite, to the Black Nobility, to everyone. &quot;We don&#x27;t need those operatives, all you really need is us. We are happy to take control. We have figured out the key and the secret, and we will help you. And we will still make sure that you maintain your elite status and your power,&quot; and that kind of thing. &quot;But we&#x27;ll be running the show from behind the scenes from here on out. But we&#x27;ll allow you access and keep you going.&quot;</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010005">01:00:05</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, the next thing that we found out is they also had this conversation - that they were going to be in charge - with so many people, I don&#x27;t even know how they did it. They must have a Jerry Lewis Telethon big phone tree or something like that, because they called everybody and put the same message out to everyone. That we are your friends or your buddies, we&#x27;re going to make this happen for you. You know, I would make sure something would work, before I would say anything to all of you, or to anybody for that matter. If it doesn&#x27;t work, then okay well... Or I&#x27;ll say, &quot;Hey, surprise! We did this or we did that,&quot; so that then you would say, &quot;Okay, well then the thing works,&quot; whatever the thing is. But no, not for these people.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010056">01:00:56</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: The position they were trying to put themselves in is the position I like to call the &quot;King Maker.&quot; So it&#x27;s better to be the King Maker than to be the king, because no one kills the King Maker, but everybody wants to kill the king - for power and control. Little do they know that it&#x27;s the King Maker that they are looking for. Do they have the capacity to fulfill any of these promises? No. Are they ever going to fulfill any of these promises? No. But they still think that they have time. Not really.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010132">01:01:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Places they should look to see if they have time left would be, for lack of a better term, let&#x27;s call it the &quot;Passover Dial of Destiny.&quot; So the Passover Dial of Destiny, prior to us being a Nexus planet, prior to... it&#x27;s probably existed for at least 250,000 years, tells you who is going to control the Causal Plane for the next... year, I guess you would say. Until the next Passover time. That place is actually in the Hercules Caves in Morocco, real close to their favorite place, Egypt. You can see if you go there that there is no possibility for Anti-Source coming back.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010221">01:02:21</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, it gauges the Essence, Energy, Consciousness, Matter, Frequency - all of that of planet Earth - and then it makes a decision to sway more towards the Dark or the Light. It has been Dark for a very long time. It hasn&#x27;t changed because it was manipulated into being Dark for a very long time by the Dark forces. So if they want to know if there is a possibility of it coming back, you should go there and check it out, Deep State people. Because it&#x27;s not coming back. And next year is not another year, you can&#x27;t put things off for another year, because for, let&#x27;s just say, a multitude of reasons. Why you can&#x27;t put this off for another year. So we&#x27;ll talk about those reasons now.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010314">01:03:14</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Number one, we are going to see their systems of the Dark side failing bit by bit, piece by piece. Those systems would include banking systems, government systems, corporate systems, nobility lines, religious systems that they control - their control over those types of things will start waning and going away. They can&#x27;t afford to pay attention. I know they can&#x27;t afford to pay attention, these guys, because I know that they borrowed 30 million dollars from the Sultan of Bahrain, in the last week or two, promising he was going to be the Chosen One. And I think he was the only one with enough money left to actually pay.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010405">01:04:05</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, did this fund this grandiose little display of whatever in Iraq? I have no idea. In part, I&#x27;m sure it did. Did it keep them going for a few days? I&#x27;m sure it did. But is it going to make for a continuation of government? Did they share any of this money with any of the operatives? Probably not. I&#x27;m sure they used it to run this elaborate scheme that yet again failed.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010433">01:04:33</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So do I ever see these people coming into power to be the King Maker like they say? No. I believe that a few things are going to take place first. Number 1: We will be successful. Meaning, we have been very successful in cleaning up this planet and making sure no negative events happen here that are going to cause a major genocide, for at least the last couple of years - ever since the creation of the Key Intelligence and Military System.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010507">01:05:07</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Number 2: Based on the last meeting that took place - I think it was this morning - between the almighty religious people now all of the sudden you know, and the operatives, the meeting kind of went like this. Because now the Raymond Reddingtons of the world, or the operatives and freelancers and fixers of the world, make the world go round. And they can make it go around in a bad way, and they can make it go around in a positive way. It depends on the jobs they want to take.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010540">01:05:40</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, jobs cost money. They don&#x27;t have any. Therefore, they haven&#x27;t taken a job from either side. So, understand those people. This is not your average agency person you see on some criminal show somewhere, or CIA show or James Bond - it&#x27;s not those people. And they told them this morning - when there was no pay and no money and no contracts, of course, and no time for a contract, and no new date or no new anything - that they would all be damned to Hell if they didn&#x27;t follow them. Because they are the Chosen Ones of God.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010621">01:06:21</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yeah, people use the word God, but they&#x27;re not specific on who God is! [Laughing] Which God are you referring to? Most people don&#x27;t even know there&#x27;s an Anti-Source.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010632">01:06:32</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I know. Well, they know about a Lucifer. They know about that. Or Satan, or a Dark Overlord, or a Dark power of the Multiverse or something like that. And maybe they use a different description of what that is, and how and why it was created, but I will say that nobody bought this. They have said things like, &quot;Now we know who she is. We have been watching her. We have been watching her make progress. We can see the progress.&quot; Because these guys are on the top of things. Maybe you can&#x27;t see it in mainstream media sometimes, maybe it takes a little while to come out - like a change in Creation and other things science is now talking about that we talked about a year ago. So maybe it just takes time, and maybe you really have to look sometimes. But these guys see it on the top level, of what we&#x27;re doing.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010733">01:07:33</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, they are seeing changes. They are seeing an operation being run by someone who has a strategic mind, kind of like they do, and that runs with precision. So they - you know, everybody has a tell in their world - you know when it&#x27;s... on that level of things, there&#x27;s not that many of them. And I would say that they all have a signature move, or something that tells people, &quot;It was them.&quot; Or it gets around - it&#x27;s a very small circle. It&#x27;s like Wall Street, nepotism reigns large there. And amongst these guys, they all know who&#x27;s doing the job where and that kind of thing. And I don&#x27;t know if they have a communication system or something, but they all manage to confer with each other when they are going to be going to a place that might be in someone else&#x27;s territory, that kind of thing, or where they hire people. And it&#x27;s not Dark Web things, like CIA and agency stuff. It&#x27;s done an old school way and a very different way. So they are seeing changes that are being made.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010845">01:08:45</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Now, it&#x27;s no surprise to me that over the weekend there was an article written about Ground Command, with no name attached to it. The reason why there was no name attached to it - remember now, all of the sudden the Space Force are the Chosen Ones of God. What? I don&#x27;t know. So, they were basically trying to claim to operatives and everybody else, that it was them running this - they are Ground Command. No. They were going to come out with Trump&#x27;s Ground Command, maybe. I don&#x27;t know. Or fake Trump, or whoever that is - whatever it is in the media. But I don&#x27;t know. The only thing I know is that I don&#x27;t see any of these people in my day-to-day 10, 12, 15, 18-hour days, and I didn&#x27;t see anybody doing anything but trying to raise the Antichrist over there in Ziggurat of Ur. So, you know, a little bit crazy.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-010950">01:09:50</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So where we lay today is: interesting things are happening. We are having individuals, like people with the SES, or Senior Executive Service, inquire about who this person is. They used to exclusively work for The Crown, or with Rothschild family et al., around the world. They were more of a financial arm of the group, I would say, &quot;financial operatives&quot;, I guess you would call them. They had an enormous facility underneath Manhattan, in New York. And there were also smaller facilities under Piccadilly Circus in London, and a few other places in the world, like Dubai. And these guys thought that they were really trying to make something happen.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011036">01:10:36</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But they finally have come to the conclusion, at least some of them - and the rest of them should all be getting on a call later on this afternoon to let them know what they&#x27;ve found out - that the people they are working for do not have any financial control. They do not - because remember they are very compartmentalized - so they do not have any financial control, they have no way of recovering financial control. And therefore, if they are going to work for anyone, or with anyone, it should probably be us if they want to maintain a position. There was a lot of talk about continuance of government: &quot;Are we going to have continuance of government?&quot; said the political operatives, freelancers and fixers that have been involved in this crazy show this weekend. And the answer to the question is: I have no idea. That&#x27;s kind of up to you now, isn&#x27;t it?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011125">01:11:25</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: But I can tell you that I am not interested in dead presidents, or crazy people that think they are going to run a group of fixers and freelancers by touting that they are the Chosen Ones of God, and they will all be damned to Hell if they don&#x27;t do what they say. That is not a thing. Number one, you&#x27;re kind of all sovereign in the eyes of God anyway. And it&#x27;s every man or woman for himself.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011149">01:11:49</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: And like any good father, if you make a mistake or do something in your life that you feel that the church would say you were condemned for - that is a lie, because you wouldn&#x27;t condemn your own kids. They might do things you don&#x27;t like, quite a bit, even as adults and grown-ups, and you might see them headed for a train wreck there, but it&#x27;s still their choice and their decision and you just have to be there to help them along their way, and give your opinion, if it&#x27;s asked for. And hope that you&#x27;ve raised them right and into good adults. And even if 10 years passed, and they came back to you and said, &quot;I&#x27;m sorry, I didn&#x27;t do the right thing, and I apologize,&quot; and that kind of thing, you&#x27;d still take them back, because they&#x27;re your kids. Most of us would anyway. Good parents do.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011244">01:12:44</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: That being said, it&#x27;s the same thing with your Father. He&#x27;s not going to hate you because you made a mistake, or anything like that. And if you are a political operative, chances are - or any other kind of operative - chances are you&#x27;ve probably done your fair share of things. And I don&#x27;t remember them mentioning - at any point in time - that &quot;For doing the things you were doing, we&#x27;re going to damn you to Hell&quot; before. Why now? They weren&#x27;t the Chosen Ones last week! Of God. Now all of a sudden they&#x27;re the Chosen Ones of God? And they&#x27;re the King Makers of Earth? Nah. Never going to happen. No. Not going to happen. Not on our watch. Not anytime soon. That&#x27;s the end of that.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011326">01:13:26</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I do see some positive things changing. Meaning, more people are getting word of who Ground Command is; more information is getting out there. On an individualized basis they are pulling information files, things that we&#x27;ve done, that they only probably have heard of in some ways, shapes or forms. They are sending their people. They&#x27;ve got people in networks around the world to go look at certain places to see if those things really exist or don&#x27;t exist. They are pulling conversations that I had in the past, face-to-face as an example, with things that do not look like you and I, that&#x27;s for sure.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011408">01:14:08</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So they are doing their research - they&#x27;re in the process of that - but one thing is for sure is they are saying that we are moving forward. They are seeing us make changes. They are seeing us try test transfers - test transfers of the first Money 1 these people have ever seen in their life. Because Money 1 is not normal. Now, Money 1 is not normal. Banking descriptions of Money 1, and Money 1 as positively charged zeros and ones and those types of things, are completely different on my level of things.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011437">01:14:37</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So they&#x27;re seeing us make positive movements forward. I&#x27;m constantly moving forward every day. Now the things that they say they&#x27;re doing? No one actually sees anything. Can you prove it? Can you show us that&#x27;s what&#x27;s happening? No, they can&#x27;t.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011456">01:14:56</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, that&#x27;s pretty much where we&#x27;re at right now with the World Situation Report. Right now they are in neutral, which is a positive thing - because these are the people that move the world. And they are not moving in our direction yet - which is okay - and they are not moving in their direction yet. So that&#x27;s positive, at the moment. Will that change in the near future? I think it will. The other positive thing that I overheard from the newly founded Bible People was [laughing] - sorry, it&#x27;s just funny to hear them talk like that - the other thing that I heard was about them talking about, &quot;If she drops a dollar, we&#x27;re done.&quot;</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011540">01:15:40</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: And I believe that too. Yeah, absolutely.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So is that a positive thing for us? I think so, yes. Because... do they really believe it? Will they really adhere to what they say? Do they really truly from the bottom of their soul feel like they are done at that point? If that is the case, hallelujah! [Laughing] Hallelujah! Because, finally! Finally! I am very much looking forward to seeing if that is the case, in the very near future. We are always making progress every day, we are always finding other things out there, that kind of stuff. The good news is it&#x27;s been a really long, long time since a human has actually blocked us from doing anything.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011638">01:16:38</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: So, that&#x27;s a positive for us. Still a pain. And I have earned my 10,000th degree in Sanitation Engineering, and I&#x27;m getting kind of over it right now. But the good news is, going forward is a positive thing.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011658">01:16:58</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: So it&#x27;ll be interesting. You said they&#x27;re having another meeting today to update everyone on what they found.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: They are. They are. I think it&#x27;s about 2:00 Eastern time, so it hasn&#x27;t happened yet. So I&#x27;ll be reporting what happens on Wednesday.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Okay.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011718">01:17:18</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Oh! Don&#x27;t forget, everyone! I will see you tonight on George Iceman. The interview starts at 6:00 p.m. my time, so 8:00 p.m. Eastern time. So if you want to catch it live, it will be on his channel, and then it will eventually be on ours - he always sends us a copy.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Yes, they have to put you on the episode where it doesn&#x27;t stay up on YouTube. [Laughing] Because the stuff you talk about - it&#x27;s so controversial for some people - and YouTube would flag it. So you are always a Monday person on George&#x27;s show! [Laughing]</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: I know, right?</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011751">01:17:51</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: That&#x27;s good! That&#x27;s good. And like you said, we&#x27;ll get a copy and be able to put it up on our app.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Absolutely. All right.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011800">01:18:00</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">Sunny: Okay, well, we&#x27;ll see you on Wednesday. Maybe not see you on camera, but we&#x27;ll talk to you on Wednesday. Good luck tonight, on George&#x27;s show.</div>
+<div class="blank">&nbsp;</div>
+<div class="line">Kim: Thank you.</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011808">01:18:08</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[Epilogue]</div>
+<div class="blank">&nbsp;</div>
+<br>
+<div class="timestamp" id="t-011909">01:19:09</div>
+<br>
+<div class="blank">&nbsp;</div>
+<div class="line">[End of report]</div>
+    </div>
+
+</div>
+
+<!-- First-click notice (shown once) -->
+<div id="ytNotice" class="yt-notice" hidden>
+    <div class="yt-notice-box">
+        <div class="yt-notice-title">YouTube embedded player</div>
+
+        <div class="yt-notice-body">
+            This page uses YouTube's official embedded player so you can watch or listen while reading. The video streams directly from YouTube and counts as a normal view under YouTube's standard system. All playback features are provided by YouTube's standard player.<br><br>
+            The video remains the property of its creator and is not stored on this website.<br><br>
+            If you prefer, you can <a id="ytNoticeInlineLink" href="https://youtube.com/watch?v=4LxWK_uNR8s&amp;t=1967s" target="_blank" rel="noopener">open the video on YouTube</a>.
+        </div>
+
+        <div class="yt-notice-actions">
+            <button type="button" id="ytNoticeContinue">Continue</button>
+            <button type="button" id="ytNoticeCancel">Cancel</button>
+
+            <label class="yt-notice-check">
+                <input type="checkbox" id="ytNoticeDontShow">
+                Don't show again
+            </label>
+        </div>
+    </div>
+</div>
+
+
+<!-- First-click Translate notice -->
+<div id="translateNotice" class="yt-notice" hidden>
+    <div class="yt-notice-box">
+        <div class="yt-notice-title">Translate this report</div>
+
+        <div class="yt-notice-body">
+            Google Translate will create an automatic translated view of this report. The original English report remains unchanged.<br><br>
+            Translations are automatic, so names, phrases, or specialized terms may sometimes be rendered differently.<br><br>
+            Choose your default translation language. This choice will be remembered on this device, and you can still change languages later using Google's toolbar.<br><br>
+
+            <label for="translateLanguage"><strong>Default language:</strong></label>
+            <select id="translateLanguage" style="margin-left:8px; padding:5px;">
+                <option value="es">Spanish</option>
+                <option value="hy">Armenian</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="ru">Russian</option>
+                <option value="pt">Portuguese</option>
+                <option value="it">Italian</option>
+                <option value="nl">Dutch</option>
+                <option value="pl">Polish</option>
+                <option value="uk">Ukrainian</option>
+                <option value="zh-CN">Chinese (Simplified)</option>
+                <option value="zh-TW">Chinese (Traditional)</option>
+                <option value="ja">Japanese</option>
+                <option value="ko">Korean</option>
+            </select>
+        </div>
+
+        <div class="yt-notice-actions">
+            <button type="button" id="translateNoticeContinue">Continue</button>
+            <button type="button" id="translateNoticeCancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Fixed dock (expanded/collapsed) -->
+<div id="videoDock" class="video-dock" hidden>
+    <div class="video-dock-inner">
+
+        <div class="video-dock-bar">
+            <button class="header-btn" type="button" id="videoCollapse">Collapse</button>
+            <button class="header-btn" type="button" id="videoExpand" hidden>Expand</button>
+            <button class="header-btn" type="button" id="videoClose">Close</button>
+            <button class="header-btn" id="decreaseVideo">Video&nbsp;-</button>
+            <button class="header-btn" id="increaseVideo">Video+</button>
+
+            <a id="videoOpen" href="https://www.youtube.com/@UnitedNetworkNews2024" target="_blank" rel="noopener">UNN</a>
+
+            <div id="audioBarControls" hidden style="display:none; align-items:center; gap:6px; margin-left:auto; margin-right:auto;">
+                <button type="button" class="header-btn" id="audioBarPlayPause2" onclick="var a=document.getElementById('audioDockElement'); if(a.paused){a.play();this.textContent='⏸';}else{a.pause();this.textContent='▶';}">⏸</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-30);">-30</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-10);">-10</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.max(0.2,Math.round((a.playbackRate-0.2)*10)/10);">Slower</button>
+                <span id="audioBarRate" style="font-size:13px; min-width:3em; display:inline-block; text-align:center;">1.0x</span>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.min(3.0,Math.round((a.playbackRate+0.2)*10)/10);">Faster</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=10;">+10</button>
+                <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=30;">+30</button>
+            </div>
+
+            <div id="audioBarRightControls" style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+              <!-- <button class="header-btn" type="button" id="audioBarPlayPause" hidden onclick="var a=document.getElementById('audioDockElement'); if(a.paused){a.play();this.textContent='⏸';}else{a.pause();this.textContent='▶';}">▶</button> -->
+                <span class="video-dock-nowplaying" id="nowPlayingText"></span>
+            </div>
+
+        </div>
+
+        <!-- player container controls size now -->
+        <div class="video-dock-player vtiny">
+
+            <iframe id="videoFrame"
+                    src=""
+                    title="YouTube player"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen></iframe>
+
+            <div class="yt-inline-note">
+                <span id="ytPowered" title="This page uses YouTube's official embedded player so you can watch or listen while reading. The video remains the property of its owner.">Powered by YouTube embed</span>
+            </div>
+        </div>
+        <div id="audioDockPlayer" hidden style="padding: 9px 10px 10px 10px; max-width: 960px; margin: 0 auto; text-align: center;">
+          <div style="margin-bottom: 8px;">
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-30);">-30s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime=Math.max(0,a.currentTime-10);">-10s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.max(0.2,Math.round((a.playbackRate-0.2)*10)/10); syncAudioRateDisplays();">Slower</button>
+              <span id="audioRate" style="font-size:13px; min-width:3em; display:inline-block; text-align:center;">1.0x</span>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.playbackRate=Math.min(3.0,Math.round((a.playbackRate+0.2)*10)/10); syncAudioRateDisplays();">Faster</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=10;">+10s</button>
+              <button type="button" class="header-btn" onclick="var a=document.getElementById('audioDockElement'); a.currentTime+=30;">+30s</button>
+          </div>
+          <audio id="audioDockElement" controls preload="none" style="width: min(960px, 100%);">
+             <source id="audioDockSource" src="" type="audio/mpeg">
+              Your browser does not support the audio element.
+          </audio>
+      </div>
+
+    </div>
+</div>
+<footer class="site-footer" style="text-align:center; margin-top:40px;">
+  <small>© 2026 Technology Solutions of WA. All rights reserved.</small>
+  <br><small id="spokeTag" style="opacity:0.7;"></small>
+</footer>
+
+<script>
+(function () {
+    var tag = document.getElementById("spokeTag");
+    if (!tag || !window.fetch) return;
+    var LABELS = { github: "GitHub Pages", render: "Render" };
+    fetch("/GIA-Reports/docs/spoke.json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+            if (j && j.spoke) tag.textContent = "Served by: " + (LABELS[j.spoke] || j.spoke);
+        })
+        .catch(function () {});
+})();
+</script>
+
+<script src="/GIA-Reports/docs/scripts/ReportLiveGIA.js" type="text/javascript"></script>
+
+<script>
+function $(id) {
+    return document.getElementById(id);
+}
+
+function syncAudioRateDisplays() {
+    var audio = document.getElementById("audioDockElement");
+    if (!audio) return;
+
+    var text = audio.playbackRate.toFixed(1) + "x";
+    var expandedRate = document.getElementById("audioRate");
+    var collapsedRate = document.getElementById("audioBarRate");
+
+    if (expandedRate) expandedRate.textContent = text;
+    if (collapsedRate) collapsedRate.textContent = text;
+}
+</script>
+
+<!-- GIA++ YouTube Dock JS (template-only) -->
+<script>
+function updatePoweredLabel() {
+        const box = document.querySelector("#videoDock .video-dock-player");
+        const label = document.querySelector("#videoDock #ytPowered");
+        if (!box || !label) return;
+
+        if (box.classList.contains("vmicro")) {
+                    label.textContent = "Powered by YouTube";
+                } else {
+                            label.textContent = "Powered by YouTube embed";
+                        }
+}
+
+/* NEW: measure actual dock/header heights and set offsets dynamically */
+function updateDockOffset() {
+    var dock = document.getElementById("videoDock");
+    var header = document.getElementById("normalHeader");
+    var content = document.getElementById("content");
+
+    if (!header || !content) return;
+
+    /* No dock visible: restore defaults */
+    if (!dock || dock.hidden) {
+        header.style.top = "0px";
+        content.style.paddingTop = "";
+
+        // NEW 20260225: only normal header is in play
+        var headerH0 = (!header.hidden) ? (header.offsetHeight || 0) : 0;
+        document.documentElement.style.setProperty("--hdr-offset", headerH0 + "px");
+        return;
+    }
+
+    /* Dock visible: push header down (if header is visible) and pad content */
+    var dockH = dock.offsetHeight || 0;
+    var headerVisible = !header.hidden;
+    var headerH = headerVisible ? (header.offsetHeight || 0) : 0;
+    // NEW 20260225: total fixed coverage at top = dock + visible header
+    document.documentElement.style.setProperty("--hdr-offset", (dockH + headerH) + "px");
+
+    if (headerVisible) {
+        header.style.top = dockH + "px";
+    }
+
+    /* Clear both dock + visible header, plus a little breathing room */
+    content.style.paddingTop = (dockH + headerH + 10) + "px";
+}
+
+function adjustVideoSize(direction) {
+    var box = document.querySelector("#videoDock .video-dock-player");
+    if (!box) return;
+
+    const videoSizes = ["vmicro", "vtiny", "vmini", "vsmall", "vmed", "vlarge", "vhuge"];
+
+    // Find current size class on the CONTAINER (not the iframe)
+    var currentSize = videoSizes.find(size => box.classList.contains(size));
+
+    // Default if none present
+    if (!currentSize) {
+        currentSize = "vtiny";
+        box.classList.add(currentSize);
+    }
+
+    var idx = videoSizes.indexOf(currentSize);
+
+    if (direction === "increase" && idx < videoSizes.length - 1) {
+        box.classList.remove(currentSize);
+        box.classList.add(videoSizes[idx + 1]);
+    } else if (direction === "decrease" && idx > 0) {
+        box.classList.remove(currentSize);
+        box.classList.add(videoSizes[idx - 1]);
+    }
+    updatePoweredLabel();
+    updateDockOffset();
+}
+
+on("increaseVideo", "click", () => adjustVideoSize("increase"));
+on("decreaseVideo", "click", () => adjustVideoSize("decrease"));
+
+(function () {
+    var LS_NOTICE = "gia_embed_notice_seen";
+    var LS_COLLAPSE = "gia_video_collapsed";
+    var currentUrl = "";
+
+    function show(el) { if (el) el.hidden = false; }
+    function hide(el) { if (el) el.hidden = true; }
+
+    function extractVideoId(url) {
+        if (!url) return "";
+        var m = url.match(/[?&]v=([^&]+)/);
+        return m ? m[1] : "";
+    }
+
+    function toEmbedUrl(videoId, rawUrl) {
+        if (!videoId) return "";
+
+        var embedUrl = "https://www.youtube.com/embed/" + videoId + "?autoplay=2&rel=0";
+
+        try {
+            var parsed = new URL(rawUrl);
+            var t = parsed.searchParams.get("t");
+
+            if (t) {
+                var seconds = parseInt(t, 10);
+                if (!isNaN(seconds) && seconds > 0) {
+                    embedUrl += "&start=" + seconds;
+                }
+            }
+        } catch (ex) {}
+
+        return embedUrl;
+    }
+
+
+    function setNowPlayingDockBar(url) {
+      var t = $("nowPlayingText");
+      if (!t) return;
+      t.textContent = url ? ("Now playing: " + url) : "";
+    }
+
+    function openDock(url) {
+        var dock = $("videoDock");
+        var frame = $("videoFrame");
+        var openA = $("videoOpen");
+
+        var vid = extractVideoId(url);
+        if (!vid) return false; /* not a watch URL */
+
+        if (openA) openA.href = url;
+        if (frame) frame.src = toEmbedUrl(vid, url);
+
+        show(dock);
+
+        // If your actual outer container is videoDock, ignore this line or map IDs consistently.
+        document.body.classList.add("has-video-dock");
+        document.body.classList.remove("audio-dock-active");
+
+        var collapsed = (localStorage.getItem(LS_COLLAPSE) === "2");
+        if (collapsed) {
+            document.body.classList.add("video-collapsed");
+            show($("videoExpand"));
+            hide($("videoCollapse"));
+        } else {
+            document.body.classList.remove("video-collapsed");
+            hide($("videoExpand"));
+            show($("videoCollapse"));
+        }
+
+        currentUrl = url;
+        setNowPlayingDockBar(url);
+        updatePoweredLabel();
+        updateDockOffset();
+        return true;
+    }
+
+    function closeDock() {
+
+        var frame = $("videoFrame");
+        var dock = $("videoDock");
+
+        var audioDockPlayer = $("audioDockPlayer");
+        var audioDockElement = $("audioDockElement");
+        var audioDockSource = $("audioDockSource");
+        var videoBox = document.querySelector("#videoDock .video-dock-player");
+        var nowPlayingText = $("nowPlayingText");
+
+        var audioIsOpen = !!(audioDockPlayer && !audioDockPlayer.hidden);
+        var ppBtn = document.getElementById('audioBarPlayPause');
+        if (ppBtn) ppBtn.textContent = '▶';
+
+        if (frame) frame.src = "";
+
+        if (audioIsOpen) {
+            try {
+                audioDockElement.pause();
+                audioDockElement.currentTime = 0;
+            } catch (ex) {}
+
+            if (audioDockSource) audioDockSource.src = "";
+            if (audioDockElement) audioDockElement.load();
+            audioDockPlayer.hidden = true;
+        }
+
+        if (videoBox) videoBox.hidden = false;
+
+        hide(dock);
+
+        document.body.classList.remove("has-video-dock");
+        document.body.classList.remove("video-collapsed");
+        document.body.classList.remove("audio-dock-active");
+
+        localStorage.removeItem(LS_COLLAPSE);
+
+        currentUrl = "";
+        setNowPlayingDockBar("");
+        if (nowPlayingText) nowPlayingText.textContent = "";
+
+        hide($("videoExpand"));
+        show($("videoCollapse"));
+
+        updateDockOffset();
+    }
+
+    function collapseDock() {
+        syncAudioRateDisplays();
+        document.body.classList.add("video-collapsed");
+        localStorage.setItem(LS_COLLAPSE, "2");
+        show($("videoExpand"));
+        hide($("videoCollapse"));
+        updateDockOffset();
+    }
+
+    function expandDock() {
+        document.body.classList.remove("video-collapsed");
+        localStorage.removeItem(LS_COLLAPSE);
+        hide($("videoExpand"));
+        show($("videoCollapse"));
+        updateDockOffset();
+    }
+
+    function showNotice(onContinue, url) {
+        var notice = $("ytNotice");
+        var btnContinue = $("ytNoticeContinue");
+        var btnCancel = $("ytNoticeCancel");
+        var chk = $("ytNoticeDontShow");
+        var inlineLink = $("ytNoticeInlineLink");
+
+        /* If the notice UI isn't present for some reason, just continue */
+        if (!notice || !btnContinue || !btnCancel || !chk) {
+            onContinue();
+            return;
+        }
+
+        /* Keep the inline link pointed at the current video URL */
+        if (inlineLink && url) inlineLink.href = url;
+
+        show(notice);
+
+        function cleanup() {
+            hide(notice);
+            btnContinue.onclick = null;
+            btnCancel.onclick = null;
+        }
+
+        btnContinue.onclick = function () {
+            if (chk.checked) localStorage.setItem(LS_NOTICE, "2");
+            cleanup();
+            onContinue();
+        };
+
+        btnCancel.onclick = function () {
+            if (chk.checked) localStorage.setItem(LS_NOTICE, "2");
+            cleanup();
+        };
+    }
+
+    var watchLink = $("watchLink");
+    var videoClose = $("videoClose");
+    var videoCollapse = $("videoCollapse");
+    var videoExpand = $("videoExpand");
+    var watchOpen = $("watchOpen");
+
+    if (!watchLink) return;
+
+    document.querySelectorAll(".video-part-link").forEach(function (link) {
+        link.addEventListener("click", function (e) {
+            e.preventDefault();
+
+            const url = link.getAttribute("data-video-url");
+            if (!url) return;
+
+            var seen = (localStorage.getItem(LS_NOTICE) === "2");
+
+            var go = function () {
+                if (openDock(url)) {
+                    window.scrollTo({ top: 1, behavior: "smooth" });
+                } else {
+                    window.location.href = url;
+                }
+            };
+
+            if (seen) {
+                go();
+            } else {
+                showNotice(go, url);
+            }
+        });
+    });
+
+    var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+    if (url && url.indexOf("watch?v=") !== -1) {
+        watchLink.hidden = false;
+    }
+
+    if (document.querySelector(".video-part-link")) {
+        watchLink.hidden = true;
+    }
+
+
+
+    if (document.querySelector(".video-part-link")) {
+        watchLink.hidden = true;
+    }
+
+    watchLink.addEventListener("click", function (e) {
+        var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+
+        /* If not a specific watch URL, use normal navigation */
+        if (!extractVideoId(url)) return;
+
+        e.preventDefault();
+
+        var seen = (localStorage.getItem(LS_NOTICE) === "2");
+        var go = function () {
+            if (openDock(url)) {
+                window.scrollTo({ top: 1, behavior: "smooth" });
+            } else {
+                window.location.href = url;
+            }
+        };
+
+        if (seen) {
+            go();
+        } else {
+            showNotice(go, url);
+        }
+    });
+
+    if (videoClose) videoClose.addEventListener("click", function () { closeDock(); });
+    if (videoCollapse) videoCollapse.addEventListener("click", function () { collapseDock(); });
+    if (videoExpand) videoExpand.addEventListener("click", function () { expandDock(); });
+
+    window.addEventListener("resize", function () {
+        updateDockOffset();
+    });
+})();
+</script>
+<script>
+    window.addEventListener("message", function (event) {
+
+            // Only care about messages from YouTube
+            if (!event.origin.includes("youtube")) return;
+
+            console.log("YouTube message:", {
+                        origin: event.origin,
+                        data: event.data
+                    });
+
+    });
+</script>
+<script>
+    (function () {
+          var watchLink = $("watchLink");
+          var listenBtn = $("listenLink");
+          var audioBox = $("audio-player");
+
+          var dock = $("videoDock");
+          var videoBox = document.querySelector("#videoDock .video-dock-player");
+          var videoFrame = $("videoFrame");
+          var videoOpen = $("videoOpen");
+          var nowPlayingText = $("nowPlayingText");
+
+          var audioDockPlayer = $("audioDockPlayer");
+          var audioDockElement = $("audioDockElement");
+          var audioDockSource = $("audioDockSource");
+
+          if (audioDockElement) {
+              audioDockElement.addEventListener("ratechange", syncAudioRateDisplays);
+          }
+
+          function isWatchUrl(url) {
+                  return !!url && url.indexOf("watch?v=") !== -1;
+          }
+
+          // this is not currently used but is available if needed for audio
+          // it will parse a youtube url and get the &t=nnnns value, and
+          // use this value for skipping forward with the audio player.
+          function getStartSeconds(url) {
+                  try {
+                            var parsed = new URL(url);
+                            var t = parsed.searchParams.get("t");
+
+                            if (t) {
+                                      var seconds = parseInt(t, 10);
+                                      if (!isNaN(seconds) && seconds > 0) return seconds;
+                                    }
+                          } catch (ex) {}
+
+                  return 0;
+          }
+
+          function getInlineAudioSource() {
+                  if (!audioBox) return "";
+                  var srcEl = audioBox.querySelector("source");
+                  if (srcEl && srcEl.src) return srcEl.src;
+
+                  var audioEl = audioBox.querySelector("audio");
+                  if (audioEl && audioEl.src) return audioEl.src;
+
+                  return "";
+          }
+
+          function formatTime(s) {
+              s = Math.floor(s);
+              var h = Math.floor(s / 3600);
+              var m = Math.floor((s % 3600) / 60);
+              var sec = s % 60;
+              return h + ":" + (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+          }
+
+          function openAudioDock() {
+              var src = getInlineAudioSource();
+              if (!src || !dock || !audioDockPlayer || !audioDockElement || !audioDockSource) return;
+
+              if (videoFrame) videoFrame.src = "";
+              if (videoBox) videoBox.hidden = true;
+              document.body.classList.remove("video-collapsed");
+
+              if (audioBox) { var inlineAudio = audioBox.querySelector('audio'); if (inlineAudio) inlineAudio.pause(); }
+              audioDockSource.src = src;
+              audioDockElement.load();
+              syncAudioRateDisplays();
+              audioDockElement.addEventListener("loadedmetadata", function playOnce() {
+                  audioDockElement.removeEventListener("loadedmetadata", playOnce);
+                  audioDockElement.play();
+                  var ppBtn = document.getElementById('audioBarPlayPause');
+                  if (ppBtn) ppBtn.textContent = '⏸';
+              });
+
+              audioDockElement.addEventListener("timeupdate", function () {
+                  var np = document.getElementById("nowPlayingText");
+                  if (!np) return;
+                  var cur = audioDockElement.currentTime;
+                  var dur = audioDockElement.duration || 0;
+                  np.textContent = formatTime(cur) + (dur ? " / " + formatTime(dur) : "");
+              });
+
+              audioDockPlayer.hidden = false;
+              dock.hidden = false;
+
+              document.body.classList.add("has-video-dock");
+              document.body.classList.remove("video-collapsed");
+              document.body.classList.add("audio-dock-active");
+
+              var expandBtn = $("videoExpand");
+              var collapseBtn = $("videoCollapse");
+
+              if (expandBtn) expandBtn.hidden = true;
+              if (collapseBtn) collapseBtn.hidden = false;
+
+              if (nowPlayingText) nowPlayingText.textContent = "Now playing: audio";
+
+              if (audioBox) audioBox.hidden = true;
+
+              updateDockOffset();
+          }
+
+          function closeAudioDockIfOpen() {
+                  if (!audioDockPlayer || audioDockPlayer.hidden) return;
+
+                  try {
+                              audioDockElement.pause();
+                              audioDockElement.currentTime = 0;
+                            } catch (ex) {}
+
+                  audioDockSource.src = "";
+                  audioDockElement.load();
+
+                  audioDockPlayer.hidden = true;
+
+                  var ppBtn = document.getElementById('audioBarPlayPause');
+                  if (ppBtn) ppBtn.textContent = '▶';
+
+                  var ppBtn2 = document.getElementById("audioBarPlayPause2");
+                  if (ppBtn2) ppBtn2.textContent = "▶";
+
+                  if (nowPlayingText) nowPlayingText.textContent = "";
+
+                  document.body.classList.remove("audio-dock-active");
+
+                  if (!videoFrame || !videoFrame.src) {
+                              if (dock) dock.hidden = true;
+                              document.body.classList.remove("has-video-dock");
+                              document.body.classList.remove("video-collapsed");
+                            } else {
+                                        if (videoBox) videoBox.hidden = false;
+                                      }
+
+                  updateDockOffset();
+          }
+
+          if (watchLink) {
+                  var url = watchLink.getAttribute("data-video-url") || watchLink.href;
+                  if (!isWatchUrl(url)) {
+                            watchLink.hidden = true;
+                          }
+                }
+
+          if (listenBtn) {
+                  listenBtn.addEventListener("click", function (e) {
+                            e.preventDefault();
+                            openAudioDock();
+                          });
+                }
+
+    })();
+</script>
+<script>
+(function() {
+    var TOKEN = "Never%20understood%20a%20single%20word%20he%20said.";
+    var R2_BASE = "https://gia-audio-gateway.eaisolutions.workers.dev/";
+    var src = document.getElementById('audioSource');
+    if (src) {
+        var r2file = src.getAttribute('data-r2');
+        if (r2file) {
+            src.setAttribute('src', R2_BASE + r2file + '?token=' + TOKEN);
+        }
+    }
+})();
+</script>
+<script>
+(function() {
+    var link = document.getElementById("translateLink");
+    if (!link) return;
+
+    /*
+       v2 deliberately uses a new notice key. That guarantees readers who
+       encountered the earlier test version will see this finished notice once.
+    */
+    var LS_TRANSLATE_NOTICE = "giaTranslateNoticeSeen_v2";
+    var LS_TRANSLATE_LANGUAGE = "giaTranslateLanguage";
+
+    var notice = document.getElementById("translateNotice");
+    var btnContinue = document.getElementById("translateNoticeContinue");
+    var btnCancel = document.getElementById("translateNoticeCancel");
+    var languageSelect = document.getElementById("translateLanguage");
+
+    function normalizeLanguage(language) {
+        language = (language || "").replace("_", "-");
+        var lower = language.toLowerCase();
+
+        if (lower === "zh-cn" || lower === "zh-sg") return "zh-CN";
+        if (lower === "zh-tw" || lower === "zh-hk" || lower === "zh-mo") return "zh-TW";
+
+        language = lower.split("-")[0];
+
+        /* English source page: Spanish is our default translation language. */
+        if (!language || language === "en") return "es";
+
+        return language;
+    }
+
+    function getDefaultLanguage() {
+        var saved = localStorage.getItem(LS_TRANSLATE_LANGUAGE);
+        if (saved) return normalizeLanguage(saved);
+
+        /*
+           For now we intentionally default to Spanish. The first-click dialog
+           lets the reader choose and save something else.
+        */
+        return "es";
+    }
+
+    /*
+       Google's translate proxy host is built from whatever site is serving
+       this page, so GitHub Pages, Render, or any mirror translates its own copy.
+       Google's encoding rule: "-" becomes "--", then "." becomes "-",
+       then ".translate.goog" is appended.
+         fullabull.github.io            -> fullabull-github-io.translate.goog
+         situation-report.onrender.com  -> situation--report-onrender-com.translate.goog
+       If we are already inside the proxy, keep its host as-is.
+    */
+    function translateProxyHost() {
+        var host = window.location.hostname;
+        if (/\.translate\.goog$/i.test(host)) return host;
+        return host.replace(/-/g, "--").replace(/\./g, "-") + ".translate.goog";
+    }
+
+    function buildTranslateUrl(language) {
+        return "https://" + translateProxyHost() +
+            window.location.pathname +
+            "?_x_tr_sl=en&_x_tr_tl=" + encodeURIComponent(language) +
+            "&_x_tr_hl=" + encodeURIComponent(language);
+    }
+
+    function setLinkLanguage(language) {
+        link.href = buildTranslateUrl(language);
+    }
+
+    var language = getDefaultLanguage();
+    setLinkLanguage(language);
+
+    if (languageSelect) {
+        languageSelect.value = language;
+
+        /* If a previously saved language is not in our short list, keep Spanish
+           selected here; Google's translated-page toolbar still offers all languages. */
+        if (!languageSelect.value) languageSelect.value = "es";
+    }
+
+    link.addEventListener("click", function(e) {
+        var seen = (localStorage.getItem(LS_TRANSLATE_NOTICE) === "1");
+
+        if (seen) {
+            language = getDefaultLanguage();
+            setLinkLanguage(language);
+            return;
+        }
+
+        e.preventDefault();
+
+        if (!notice || !btnContinue || !btnCancel || !languageSelect) {
+            window.open(buildTranslateUrl(language), "_blank", "noopener");
+            return;
+        }
+
+        languageSelect.value = getDefaultLanguage();
+        if (!languageSelect.value) languageSelect.value = "es";
+        notice.hidden = false;
+
+        btnContinue.onclick = function() {
+            language = normalizeLanguage(languageSelect.value || "es");
+            localStorage.setItem(LS_TRANSLATE_LANGUAGE, language);
+            localStorage.setItem(LS_TRANSLATE_NOTICE, "1");
+
+            setLinkLanguage(language);
+            notice.hidden = true;
+            window.open(buildTranslateUrl(language), "_blank", "noopener");
+        };
+
+        btnCancel.onclick = function() {
+            notice.hidden = true;
+        };
+    });
+})();
+</script>
+
+</body>
+</html>
